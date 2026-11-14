@@ -70,13 +70,30 @@ public class CalificacionService {
 
         validateEnrollment(request.alumnoId(), request.grupoId());
 
-        repository.findByAlumnoIdAndGrupoIdAndMateriaId(
-                request.alumnoId(), request.grupoId(), request.materiaId()
-        ).ifPresent(c -> {
-            throw new IllegalArgumentException("El alumno ya tiene una calificación en esta materia y grupo");
-        });
-
         OffsetDateTime now = OffsetDateTime.now();
+
+        Calificacion existing = repository.findByAlumnoIdAndGrupoIdAndMateriaId(
+                request.alumnoId(), request.grupoId(), request.materiaId()
+        ).orElse(null);
+        if (existing != null) {
+            if (existing.isActive()) {
+                throw new IllegalArgumentException("El alumno ya tiene una calificación en esta materia y grupo");
+            }
+            // Reactivar la calificación archivada con el valor recién capturado
+            Calificacion reactivated = new Calificacion(
+                    existing.id(),
+                    request.alumnoId(),
+                    request.grupoId(),
+                    request.materiaId(),
+                    request.calificacion(),
+                    request.registradoPor(),
+                    true,
+                    existing.createdAt(),
+                    now
+            );
+            return toResponse(repository.save(reactivated));
+        }
+
         Calificacion entity = new Calificacion(
                 null,
                 request.alumnoId(),
