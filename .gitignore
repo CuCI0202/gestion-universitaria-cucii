@@ -18,3 +18,19 @@ backups/
 
 # Logs
 *.log
+
+# Build artifacts — server (Maven)
+server/target/
+
+# Build artifacts — view (Angular)
+view/dist/
+view/.angular/
+view/node_modules/
+
+# IDE
+server/.settings/
+server/.classpath
+server/.project
+
+# CodeGraph index
+.codegraph/

@@ -373,8 +373,8 @@ HB, HE y HC. HD puede hacerse con la primera carga o antes de la segunda.
 
 ## 6. Referencias
 
-- [`../PLAN_BETA.md`](../PLAN_BETA.md) — plan original por fases.
-- [`../PLAN_DRIVE_DOCUMENTACION.md`](../PLAN_DRIVE_DOCUMENTACION.md) — plan de Drive (Hito HJ).
+- [`PLAN_BETA.md`](PLAN_BETA.md) — plan original por fases.
+- [`PLAN_DRIVE_DOCUMENTACION.md`](PLAN_DRIVE_DOCUMENTACION.md) — plan de Drive (Hito HJ).
 - [`DEPLOY.md`](DEPLOY.md) — guía de despliegue del Hito HA/HB.
 - [`../server/AGENTS.md`](../server/AGENTS.md) — convenciones y endpoints del backend.
 - [`../view/AGENTS.md`](../view/AGENTS.md) — convenciones del frontend.
