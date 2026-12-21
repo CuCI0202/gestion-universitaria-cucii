@@ -274,7 +274,7 @@ create table calificaciones
     grupo_id       integer                                            not null,
     materia_id     integer                                            not null,
     calificacion   numeric(5, 2)                                      not null,
-    registrado_por integer                                            not null,
+    registrado_por integer,
     is_active      boolean                                            not null default true,
     created_at     timestamp with time zone default current_timestamp not null,
     updated_at     timestamp with time zone default current_timestamp not null,

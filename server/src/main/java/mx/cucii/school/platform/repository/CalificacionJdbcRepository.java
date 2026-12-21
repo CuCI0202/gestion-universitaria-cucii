@@ -181,14 +181,14 @@ public class CalificacionJdbcRepository {
                 """
                 UPDATE calificaciones
                 SET alumno_id = ?, grupo_id = ?, materia_id = ?, calificacion = ?,
-                    registrado_por = ?, updated_at = ?
+                    registrado_por = ?, is_active = ?, updated_at = ?
                 WHERE id = ?
                 RETURNING *
                 """,
                 MAPPER,
                 entity.alumnoId(), entity.grupoId(), entity.materiaId(),
                 entity.calificacion(), entity.registradoPor(),
-                entity.updatedAt(), entity.id()
+                entity.isActive(), entity.updatedAt(), entity.id()
         );
     }
 

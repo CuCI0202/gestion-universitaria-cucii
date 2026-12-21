@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -123,6 +123,9 @@ export class Upload {
   readonly successMsg = signal('');
   readonly errorMsg = signal('');
 
+  /** La sesión debe estar hidratada antes de poder registrar (registradoPor seguro). */
+  readonly sessionReady = computed(() => !!this.auth.currentUser());
+
   submitManual(): void {
     if (this.form.invalid || !this.foundStudent()) {
       this.form.markAllAsTouched();
@@ -130,16 +133,21 @@ export class Upload {
       return;
     }
 
+    const registradoPor = this.auth.currentUser()?.id;
+    if (!registradoPor) {
+      this.errorMsg.set('Tu sesión aún se está cargando. Espera un momento e inténtalo de nuevo.');
+      return;
+    }
+
     const v = this.form.getRawValue();
     const student = this.foundStudent()!;
-    const registradoPor = this.auth.currentUser()?.id;
 
     this.gradesService.addGrade({
       alumnoId: student.id,
       grupoId: +v.groupId,
       materiaId: +v.subjectId,
       calificacion: +v.score,
-      registradoPor: registradoPor ?? 0,
+      registradoPor,
     }).subscribe({
       next: () => {
         this.successMsg.set('Calificación registrada correctamente.');

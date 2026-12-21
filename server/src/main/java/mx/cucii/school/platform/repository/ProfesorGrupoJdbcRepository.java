@@ -249,6 +249,12 @@ public class ProfesorGrupoJdbcRepository {
         );
     }
 
+    public void reactivateById(Integer id) {
+        jdbcTemplate.update(
+                "UPDATE profesores_grupos SET is_active = true WHERE id = ?", id
+        );
+    }
+
     public long countActiveByGrupo(Integer grupoId) {
         Long count = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM profesores_grupos WHERE grupo_id = ? AND is_active = true",

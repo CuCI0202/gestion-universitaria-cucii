@@ -48,7 +48,7 @@ export class Students {
     segundoApellido: [''],
     curp: ['', [Validators.required, Validators.pattern(CURP_PATTERN)]],
     correoInstitucional: ['', [Validators.required, Validators.email]],
-    estatusId: [1, Validators.required],
+    estatusId: [2, Validators.required],
   });
 
   fullName(student: Student): string {
@@ -80,7 +80,7 @@ export class Students {
       segundoApellido: student.segundoApellido ?? '',
       curp: student.curp ?? '',
       correoInstitucional: student.correoInstitucional ?? '',
-      estatusId: student.estatusId ?? 1,
+      estatusId: student.estatusId ?? 2,
     });
   }
 

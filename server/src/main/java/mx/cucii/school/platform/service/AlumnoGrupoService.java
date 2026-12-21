@@ -56,9 +56,17 @@ public class AlumnoGrupoService {
         grupoRepository.findById(request.grupoId())
                 .orElseThrow(() -> new ResourceNotFoundException("Grupo no encontrado: " + request.grupoId()));
 
-        repository.findByAlumnoIdAndGrupoId(request.alumnoId(), request.grupoId()).ifPresent(a -> {
-            throw new IllegalArgumentException("El alumno ya está asignado a este grupo");
-        });
+        AlumnoGrupo existing = repository.findByAlumnoIdAndGrupoId(request.alumnoId(), request.grupoId())
+                .orElse(null);
+        if (existing != null) {
+            if (existing.isActive()) {
+                throw new IllegalArgumentException("El alumno ya está asignado a este grupo");
+            }
+            // Reactivar la asignación archivada en lugar de rechazar la operación
+            repository.reactivateById(existing.id());
+            return toResponse(repository.findById(existing.id())
+                    .orElseThrow(() -> new ResourceNotFoundException("Asignación no encontrada: " + existing.id())));
+        }
 
         AlumnoGrupo entity = new AlumnoGrupo(
                 null,

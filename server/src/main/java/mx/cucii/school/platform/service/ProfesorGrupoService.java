@@ -60,11 +60,18 @@ public class ProfesorGrupoService {
         materiaRepository.findById(request.materiaId())
                 .orElseThrow(() -> new ResourceNotFoundException("Materia no encontrada: " + request.materiaId()));
 
-        repository.findByUsuarioIdAndGrupoIdAndMateriaId(
+        ProfesorGrupo existing = repository.findByUsuarioIdAndGrupoIdAndMateriaId(
                 request.usuarioId(), request.grupoId(), request.materiaId()
-        ).ifPresent(a -> {
-            throw new IllegalArgumentException("El profesor ya está asignado a este grupo y materia");
-        });
+        ).orElse(null);
+        if (existing != null) {
+            if (existing.isActive()) {
+                throw new IllegalArgumentException("El profesor ya está asignado a este grupo y materia");
+            }
+            // Reactivar la asignación archivada en lugar de rechazar la operación
+            repository.reactivateById(existing.id());
+            return toResponse(repository.findById(existing.id())
+                    .orElseThrow(() -> new ResourceNotFoundException("Asignación no encontrada: " + existing.id())));
+        }
 
         ProfesorGrupo entity = new ProfesorGrupo(
                 null,

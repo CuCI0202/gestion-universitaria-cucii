@@ -46,6 +46,7 @@
                           <th class="px-4 py-2.5 text-left">Clave</th>
                           <th class="px-4 py-2.5 text-left">Materia</th>
                           <th class="px-4 py-2.5 text-center">Calificaci&oacute;n</th>
+                          <th class="px-4 py-2.5 text-right">Acciones</th>
                         </tr>
                       </thead>
                       <tbody class="divide-y divide-gray-100">
@@ -54,12 +55,53 @@
                             <td class="px-4 py-2.5 font-mono text-xs text-gray-500">{{ row.subjectClave }}</td>
                             <td class="px-4 py-2.5 text-gray-800">{{ row.subjectNombre }}</td>
                             <td class="px-4 py-2.5 text-center">
-                              @if (row.score !== null) {
-                                <span class="inline-block min-w-[2.5rem] px-2 py-0.5 rounded-full text-sm {{ getGradeClass(row.score) }}">
-                                  {{ row.score }}
+                              @if (row.grade && editingGradeId() === row.grade.id) {
+                                <input
+                                  type="number"
+                                  min="0"
+                                  max="100"
+                                  [value]="editScoreDraft()"
+                                  (input)="editScoreDraft.set($any($event.target).value)"
+                                  (keydown.enter)="saveGradeEdit()"
+                                  (keydown.escape)="cancelGradeEdit()"
+                                  class="w-20 border border-gray-300 rounded-lg px-2 py-1 text-sm text-center focus:outline-none focus:ring-2 focus:ring-primary"
+                                />
+                              } @else if (row.grade) {
+                                <span class="inline-block min-w-[2.5rem] px-2 py-0.5 rounded-full text-sm {{ getGradeClass(row.grade.calificacion) }}">
+                                  {{ row.grade.calificacion }}
                                 </span>
                               } @else {
                                 <span class="text-gray-300">&mdash;</span>
+                              }
+                            </td>
+                            <td class="px-4 py-2.5 text-right whitespace-nowrap">
+                              @if (row.grade) {
+                                @if (editingGradeId() === row.grade.id) {
+                                  <button
+                                    (click)="saveGradeEdit()"
+                                    class="text-green-700 hover:text-green-800 text-xs font-medium mr-3">
+                                    Guardar
+                                  </button>
+                                  <button
+                                    (click)="cancelGradeEdit()"
+                                    class="text-gray-500 hover:text-gray-700 text-xs font-medium">
+                                    Cancelar
+                                  </button>
+                                } @else {
+                                  <button
+                                    (click)="startGradeEdit(row)"
+                                    [class.mr-3]="isAdmin()"
+                                    class="text-primary hover:text-primary-dark text-xs font-medium">
+                                    Editar
+                                  </button>
+                                  @if (isAdmin()) {
+                                    <button
+                                      (click)="deleteGrade(row)"
+                                      class="text-red-600 hover:text-red-800 text-xs font-medium">
+                                      Eliminar
+                                    </button>
+                                  }
+                                }
                               }
                             </td>
                           </tr>
