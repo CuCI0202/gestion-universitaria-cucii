@@ -5,8 +5,8 @@
 | Name | Type | Default | Nullable | Children | Parents | Comment |
 | ---- | ---- | ------- | -------- | -------- | ------- | ------- |
 | id | integer |  | false |  |  |  |
-| alumno_id | integer |  | false |  | [public.alumnos](public.alumnos.md) |  |
-| grupo_id | integer |  | false |  | [public.grupos](public.grupos.md) |  |
+| alumno_id | integer |  | false | [public.calificaciones](public.calificaciones.md) | [public.alumnos](public.alumnos.md) |  |
+| grupo_id | integer |  | false | [public.calificaciones](public.calificaciones.md) | [public.grupos](public.grupos.md) |  |
 | is_active | boolean | true | false |  |  |  |
 | created_at | timestamp with time zone | CURRENT_TIMESTAMP | false |  |  |  |
 
