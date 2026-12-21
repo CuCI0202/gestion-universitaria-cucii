@@ -1,6 +1,6 @@
 # Hitos pendientes — Gestión Universitaria CUCII
 
-> Documento de planeación vigente al **2026-11-12**.
+> Documento de planeación vigente al **2026-12-21**.
 > Sustituye la vista de pendientes de `PLAN_BETA.md` para el trabajo posterior al
 > kit de despliegue.
 >
@@ -16,6 +16,7 @@
 | **H0 — Higiene y configuración** | ✅ Completado | `.gitignore`, variables de entorno, perfil `prod`, `environment.prod.ts`, cookies condicionales, CORS configurable, filtro JWT, rename del repo. |
 | **H1 — Funcionalidad mínima beta** | ✅ Completado | Búsqueda/filtros/orden server-side, validación alumno↔grupo, catálogos en selects, errores globales, archivado/restauración en todos los CRUDs. |
 | **HA — Kit de despliegue** | ✅ Completado y validado localmente | Dockerfile del API, `docker-compose.prod.yaml` (db + api + caddy), Caddyfile, base limpia + bootstrap de admin/docente, backups, guía `docs/DEPLOY.md`. |
+| **HC — Operación segura de calificaciones** | ✅ Completado | Editar/eliminar calificaciones desde `/browse`, reactivación de asignaciones y calificaciones archivadas, estatus inicial “Cursando”, `registradoPor` seguro en `/upload`, `registrado_por` nullable y `dbdoc` regenerado. |
 
 **Pendiente externo inmediato:** aprovisionar el VPS y crear el DNS de
 `api.gestion.cucii.mx`. Sin eso no se puede ejecutar el primer despliegue real,
@@ -35,15 +36,14 @@ privado y no se distribuye como software de código abierto.
 | ID | Hito | Corresponde a | Prioridad | Depende de | Estimación |
 |----|------|---------------|-----------|------------|------------|
 | **HB** | Despliegue real en VPS + Cloudflare Pages | `PLAN_BETA` 2.4.1, 2.7 y 3.2 | P0 | VPS y DNS | 0.5–1 día |
-| **HC** | Operación segura de calificaciones | `PLAN_BETA` 3.2 + calidad operativa | P0 | HA/HB | 1–1.5 días |
-| **HD** | Carga masiva CSV de alumnos y calificaciones | `PLAN_BETA` 3.4 y 3.5 | P0 | HC | 2–3 días |
+| **HD** | Carga masiva CSV de alumnos y calificaciones | `PLAN_BETA` 3.4 y 3.5 | P0 | HC ✅ | 2–3 días |
 | **HE** | Continuidad de datos: migraciones y backups externos | `PLAN_BETA` 2.5 y 2.6 | P0 | HB | 1 día |
 | **HF** | Endurecimiento, observabilidad y CI/CD | `PLAN_BETA` Fase 4 | P1 | HB | 1–2 días |
-| **HG** | Matriz de roles y alcance por docente/grupo/materia | `PLAN_BETA` Fase 4 | P1 | HC | 2–3 días |
+| **HG** | Matriz de roles y alcance por docente/grupo/materia | `PLAN_BETA` Fase 4 | P1 | HC ✅ | 2–3 días |
 | **HH** | Ciclos escolares e historial por periodo | `PLAN_BETA` Fase 4 | P2 | HG | 3–5 días |
 | **HI** | Kardex/boleta y exportación PDF/CSV | `PLAN_BETA` Fase 4 | P2 | HH | 3–5 días |
 | **HJ** | Google Drive para documentación de alumnos + iconos | `PLAN_DRIVE_DOCUMENTACION.md` | P2 | HG | 3–5 días |
-| **HK** | Pruebas backend/frontend y e2e | `PLAN_BETA` Fase 4 | P1 continuo | HC | continuo |
+| **HK** | Pruebas backend/frontend y e2e | `PLAN_BETA` Fase 4 | P1 continuo | HC ✅ | continuo |
 | **HL** | Cierre de beta: documentación final y tag `v0.1.0-beta` | `PLAN_BETA` 3.3 | P1 | HB–HD | 0.5 día |
 
 Las estimaciones son preliminares y no incluyen tiempos de espera de DNS,
@@ -82,7 +82,11 @@ certificados o aprovisionamiento del VPS.
 
 ---
 
-### HC — Operación segura de calificaciones
+### HC — Operación segura de calificaciones (✅ Completado)
+
+> Implementado en `feature/hc-grade-operations` y mergeado a `develop`.
+> Incluye la migración de `registrado_por` a nullable y la regeneración de
+> `database/dbdoc`.
 
 **Objetivo:** que la captura diaria sea corregible y consistente antes de cargar
 datos en volumen.
@@ -337,7 +341,7 @@ HB (despliegue real)
   ↓
 HE (migraciones + backup externo + restore)
   ↓
-HC (editar/eliminar calificaciones + reactivaciones)
+HC ✅ (editar/eliminar calificaciones + reactivaciones)
   ↓
 HD (CSV de alumnos y calificaciones)
   ↓
@@ -353,7 +357,8 @@ HL (tag v0.1.0-beta)
 ```
 
 **Antes de capturar datos reales en volumen** deben estar cerrados, como mínimo:
-HB, HE y HC. HD puede hacerse con la primera carga o antes de la segunda.
+HB y HE (HC ya está completado). HD puede hacerse con la primera carga o antes
+de la segunda.
 
 ---
 
