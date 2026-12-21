@@ -53,12 +53,12 @@ Plataforma que permite registrar alumnos, grupos, planes de estudio, materias y 
 gestion-universitaria-cucii/
 ├── database/               # PostgreSQL — esquema + Docker Compose
 │   ├── db_structure.sql    # Esquema + catálogos base (roles, estatus)
-│   ├── init/               # Bootstrap de producción (admin/docente)
+│   ├── init/               # Bootstrap de BD (admin/docente)
 │   ├── demo/               # Datos demo opcionales para desarrollo
 │   ├── docker-compose.yaml # Contenedor PostgreSQL 18 (desarrollo)
 │   └── dbdoc/              # Documentación visual generada con tbls
 ├── deploy/                 # Caddyfile y plantilla .env.prod
-├── docs/DEPLOY.md          # Guía de despliegue paso a paso
+├── docs/                   # Despliegue, plan beta, hitos pendientes y plan Drive
 ├── scripts/backup.sh       # Respaldo diario de PostgreSQL
 ├── server/                 # API REST — Spring Boot (Java 21)
 │   ├── src/                # Código fuente
@@ -108,7 +108,7 @@ docker compose up -d
 
 El contenedor `cucii-ss-platform` expone PostgreSQL en `localhost:5432`. Al iniciar por primera vez ejecuta `db_structure.sql` (esquema + catálogos) y `database/init/02_bootstrap.sh` (plantel base, administrador y usuario docente).
 
-Si quieres datos demo para desarrollo, con un volumen limpio ejecuta además `database/demo/demo_data.sql` (sin el bootstrap).
+El compose de desarrollo ejecuta siempre el bootstrap (`02_bootstrap.sh`) al crear un volumen vacío. Los datos demo son **alternativos al bootstrap**: requieren una base con solo `database/db_structure.sql` y sin ejecutar `02_bootstrap.sh`; ver las instrucciones en `database/demo/demo_data.sql`.
 
 ### 3. Iniciar backend
 
@@ -168,9 +168,9 @@ cd server
 ```bash
 cd view
 
-pnpm start                        # Servidor de desarrollo (http://localhost:4200)
-ng build                          # Build de producción
-ng build --configuration development  # Build rápido (~1.2s)
+pnpm start                                 # Servidor de desarrollo (http://localhost:4200)
+pnpm build                                 # Build de producción
+pnpm build --configuration development     # Build rápido (~1.2s)
 ```
 
 ### Base de datos
@@ -180,7 +180,8 @@ cd database
 
 docker compose up -d              # Iniciar PostgreSQL
 docker compose down               # Detener contenedor
-tbls doc                          # Regenerar documentación de BD
+# Regenerar documentación de BD (desde database/)
+tbls doc "postgres://ssant0:2004@localhost:5432/ss-platform?sslmode=disable" dbdoc --force
 ```
 
 ### Credenciales de desarrollo
@@ -240,11 +241,15 @@ Content-Type: application/json
 
 | Método | Ruta | Descripción | Acceso |
 |--------|------|-------------|--------|
+| GET | `/planes-estudio/con-materias-count` | Planes con cantidad de materias (paginado) | ADMIN, DOCENTE |
 | GET | `/planes-estudio/{id}/con-materias` | Plan + materias activas (LEFT JOIN) | ADMIN, DOCENTE |
-| GET | `/planes-estudio/{id}/con-materias-sql` | Alias del anterior | ADMIN, DOCENTE |
+| GET | `/planes-estudio/{id}/con-materias-count` | Plan con cantidad de materias | ADMIN, DOCENTE |
+| GET | `/grupos/{id}/cuatrimestres` | Cantidad de cuatrimestres del plan del grupo | ADMIN, DOCENTE |
+| GET | `/grupos/{id}/cuatrimestres/{n}/materias` | Materias del plan para el cuatrimestre `n` | ADMIN, DOCENTE |
 | GET | `/grupos/{id}/alumnos` | Alumnos asignados al grupo (paginado, `?search=`) | ADMIN, DOCENTE |
 | GET | `/grupos/{id}/alumnos-disponibles` | Alumnos no asignados al grupo (paginado, `?search=`) | ADMIN, DOCENTE |
 | GET | `/profesores-grupos` | Asignaciones con nombres de profesor/grupo/materia (paginado, `?search=`) | ADMIN, DOCENTE |
+| POST | `/{recurso}/{id}/restore` | Reactivar archivado (`planes-estudio`, `materias`, `planteles`, `grupos`, `alumnos`, `usuarios`) | ADMIN |
 | DELETE | `/usuarios/{id}?deactivate=true` | Soft-delete | ADMIN |
 | DELETE | `/usuarios/{id}?deactivate=false` | Hard-delete | ADMIN |
 
@@ -274,6 +279,7 @@ El esquema completo está en `database/db_structure.sql`. Tablas principales:
 | `planteles` | Sedes físicas de la institución |
 | `planes_estudio` | Carreras (Licenciatura, Maestría, Doctorado) con RVOE |
 | `materias` | Materias vinculadas a un plan de estudio |
+| `estatus_alumnos` | Catálogo de estatus (Invasión, Cursando, Egresado, Baja) |
 | `alumnos` | Estudiantes con CURP único |
 | `grupos` | Grupos por plan de estudio y plantel |
 | `alumnos_grupos` | Relación alumno ↔ grupo |
@@ -291,7 +297,7 @@ Documentación visual (diagramas ER) en `database/dbdoc/` generada con [tbls](ht
 | Ruta | Acceso | Descripción |
 |------|--------|-------------|
 | `/login` | Público | Inicio de sesión |
-| `/browse` | Autenticado | Consulta de alumnos y calificaciones por cuatrimestre |
+| `/browse` | Autenticado | Consulta de alumnos y calificaciones por cuatrimestre; edición inline (admin/docente) y eliminación (solo admin) |
 | `/upload` | Autenticado | Registro manual de calificaciones (CSV en la siguiente iteración) |
 | `/students` | Admin | CRUD de alumnos |
 | `/profesores` | Admin | Asignación profesor ↔ grupo ↔ materia |
@@ -300,6 +306,7 @@ Documentación visual (diagramas ER) en `database/dbdoc/` generada con [tbls](ht
 | `/subjects` | Admin | CRUD de materias por plan |
 | `/campuses` | Admin | CRUD de planteles |
 | `/users` | Admin | CRUD de usuarios del sistema |
+| `/groups/:id/students` | Admin | Alumnos asignados/disponibles del grupo |
 
 ---
 
@@ -327,8 +334,10 @@ Hitos pendientes y orden recomendado: [`docs/HITOS_PENDIENTES.md`](docs/HITOS_PE
 | Prefijo | Propósito |
 |---------|-----------|
 | `jdbc-{entidad}` | Migración a JdbcTemplate |
-| `fix/{descripcion}` | Corrección de errores |
-| `feat/{descripcion}` | Nueva funcionalidad |
+| `fix/{description}` | Corrección de errores |
+| `feat/{description}` | Nueva funcionalidad |
+| `chore/{description}` | Mantenimiento/infraestructura |
+| `docs/{description}` | Documentación |
 
 ### Commits
 

@@ -89,7 +89,7 @@ Los métodos retornan `Observable<T>` con HTTP real, no `of()` mock.
 | `AuthService` | `/auth/login`, `/auth/me` | Cookie + signal. `login()` → setea cookies + currentUser. Constructor restaura desde cookies + valida con `/auth/me`. `_cachedRole` fallback desde cookie `auth_role` para guards sincrónicos. |
 | `UsersService` | `/usuarios` | CRUD completo. `add`/`update` esperan `UsuarioRequest`. `loadPage` con `?search=`. |
 | `StudentsService` | `/alumnos` | CRUD + `restore(id)` → `POST /alumnos/{id}/restore`. `loadPage` **excluye archivados por defecto** (`isActive: true`). `searchStudents(query)` → `/alumnos?search=&isActive=true` (no muta el signal, ideal para modales). `getAll()` solo activos. |
-| `GradesService` | `/calificaciones` | `getByStudent(alumnoId)` → `/calificaciones?alumnoId=&size=100` (respuesta paginada). Sin `addMany` (pendiente batch, Fase 3). |
+| `GradesService` | `/calificaciones` | `getByStudent(alumnoId)` → `/calificaciones?alumnoId=&size=100` (respuesta paginada). `update`/`delete` se usan desde `Browse`. Sin `addMany` (pendiente batch, Fase 3). |
 | `ProgramsService` | `/planes-estudio/con-materias-count` (lista), `/planes-estudio/{id}/con-materias` (detalle) | `loadPage` con `?search=`. Subjects se cargan separado vía `getSubjectsByProgram()`. `getCatalog(size=100)` para selects. |
 | `GroupsService` | `/grupos` | CRUD + `getCuatrimestresCount(id)` → `/grupos/{id}/cuatrimestres` + `getSubjectsByGroupAndTerm(groupId, cuatri)` → `/grupos/{groupId}/cuatrimestres/{cuatri}/materias` + `getByIds(ids)` (forkJoin) + `getByProgram(planEstudioId)` |
 | `CampusesService` | `/planteles` | CRUD, `loadPage` con `?search=`; `getCatalog(size=100)` para selects |
@@ -120,7 +120,7 @@ Los métodos retornan `Observable<T>` con HTTP real, no `of()` mock.
 - **No usar `ngOnInit`** — inicialización en constructor o inline
 - Forms: `FormBuilder.nonNullable.group({})` siempre
 - **Búsqueda en listas**: patrón draft+committed — `filterDraft` (input) + `filterQ` (aplicado). `search()` dispara `service.loadPage(0, pageSize(), q ? { search: q } : {})`; el filtrado es **server-side**, `filtered` solo refleja `service.list()`. El servicio recuerda los filtros para paginar y recargar.
-- **Soft-delete en listas**: los listados excluyen archivados por defecto (`isActive: true`). La pantalla `Students` tiene toggle "Mostrar archivados" (carga sin filtro `isActive`) y muestra el badge **"Archivado — Eliminado"** en filas con `isActive: false`, con botón **"Restaurar"** (`POST /alumnos/{id}/restore`).
+- **Soft-delete en listas**: los listados excluyen archivados por defecto (`isActive: true`). Las pantallas `Students`, `Groups`, `Programs`, `Subjects`, `Campuses` y `Users` tienen toggle "Mostrar archivados" (carga sin filtro `isActive`) y muestran el badge **"Archivado — Eliminado"** en filas con `isActive: false`, con botón **"Restaurar"** (`POST /{recurso}/{id}/restore`).
 - **Formularios unificados**: un solo `form` (NO `addForm` + `editForm` separados). Control de modo vía `editingId = signal<number | null>(null)`:
   - `null` = modo creación, `<id>` = modo actualización
   - `startEdit(item)`: setea `editingId`, carga valores en `form` con `setValue()`, muestra el formulario

@@ -1,8 +1,8 @@
 # Plan de ejecución hacia Beta v0.1 — Gestión Universitaria CUCII
 
 > Documento de continuidad. Si la sesión se interrumpe, retomar desde aquí.
-> Estado: **Fase 0 + Fase 1 completadas**. Hito A de despliegue (kit Docker/DB/Caddy/backups) implementado y validado localmente; pendiente el VPS y el DNS de `api`. Batch CSV movido a Fase 3 (3.4/3.5).
-> Última actualización: 2026-11-12
+> Estado: **Fase 0 + Fase 1 completadas e Hito HC completado**. Hito A de despliegue (kit Docker/DB/Caddy/backups) implementado y validado localmente; pendiente el VPS y el DNS de `api`. Batch CSV movido a Fase 3 (3.4/3.5).
+> Última actualización: 2026-12-21
 
 ---
 
@@ -39,11 +39,11 @@ Convenciones: ver `server/AGENTS.md` y `view/AGENTS.md`.
 Código en inglés, texto al usuario en español.
 
 ### Estado git actual
-- Rama activa: `develop`, con el merge del kit de despliegue (`f77255f`).
+- Rama activa: `develop`, sincronizada con `origin/develop`.
 - `main` está detrás de `develop`; se actualizará con un merge antes de desplegar.
 - Remoto: `https://github.com/CuCI0202/gestion-universitaria-cucii.git`.
-- Árbol limpio; el trabajo de despliegue está en `develop`.
-- Últimos hitos: kit de despliegue Docker (`493abcd`) y merge a `develop` (`f77255f`).
+- Árbol limpio; todo el trabajo está mergeado en `develop`.
+- Hitos recientes mergeados: HC operación segura de calificaciones (`a96b690`), `dbdoc` con `registrado_por` nullable (`2ec6319`), `contextLoads` sin BD (`f173bcf`) y documentación de HC completado (`508eccc`).
 
 ---
 

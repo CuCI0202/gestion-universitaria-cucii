@@ -113,6 +113,9 @@ datos en volumen.
 - Volver a registrar una calificación eliminada funciona.
 - Si el usuario aún no está hidratado, la UI no envía `registradoPor = 0`.
 
+**Roles (decisión aplicada):** admin y docente pueden consultar, registrar y
+actualizar calificaciones; eliminar queda reservado solo a admin.
+
 **Corresponde a:** calidad operativa derivada de `PLAN_BETA` 3.2; no estaba
 listado como entregable propio en la versión anterior del plan.
 
@@ -369,7 +372,6 @@ de la segunda.
 | VPS | Proveedor, región, IP y acceso SSH |
 | Cloudflare Pages | Cuenta/proyecto y dominio definitivo |
 | CSV | Formato exacto de columnas y si la carga es transaccional o parcial |
-| Docente | ¿Puede editar/eliminar calificaciones o solo registrar? |
 | Roles | Alcance de rector, coordinador y servicios escolares |
 | Ciclos | ¿Un ciclo por año/cuatrimestre? ¿Se requiere historial desde la primera carga? |
 | Drive | Cuenta de Google, carpeta raíz y responsable del refresh token |

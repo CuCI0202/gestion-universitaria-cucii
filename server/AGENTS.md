@@ -3,7 +3,7 @@
 ## Stack
 
 - **Spring Boot 4.0.6** — Java 21, Maven (mvnw wrapper), devtools
-- **JdbcTemplate + RowMapper** — SQL explícito en repositorios. NO Spring Data JDBC, no JPA, no lazy loading.
+- **JdbcTemplate + RowMapper** — SQL explícito en repositorios. NO Spring Data JDBC, no JPA, no lazy loading. La dependencia `spring-boot-starter-data-jdbc` se conserva solo por las anotaciones `@Table`/`@Id`/`@Column` de los models; `PlatformApplication` excluye `DataJdbcRepositoriesAutoConfiguration` (el contexto y `./mvnw test` no requieren conexión a BD al arrancar).
 - **Spring Security 7** — stateless JWT, `SecurityFilterChain` con lambda DSL
 - **PostgreSQL 18** via Docker (`database/docker-compose.yaml`)
 - **Lombok** — `@RequiredArgsConstructor` es el patrón de inyección estándar (los LSP errors sobre "blank final field" son falsos positivos del LSP con Lombok)
@@ -182,10 +182,12 @@ public class EntidadJdbcRepository {
 | GET | `/planes-estudio` | Listar todos (paginado) |
 | GET | `/planes-estudio/{id}` | Obtener por ID |
 | GET | `/planes-estudio/{id}/con-materias` | Plan + materias activas (LEFT JOIN) |
-| GET | `/planes-estudio/{id}/con-materias-sql` | Ídem (alias) |
+| GET | `/planes-estudio/con-materias-count` | Listar planes con cantidad de materias (paginado) |
+| GET | `/planes-estudio/{id}/con-materias-count` | Plan con cantidad de materias |
 | POST | `/planes-estudio` | Crear (201) |
 | PUT | `/planes-estudio/{id}` | Actualizar |
 | DELETE | `/planes-estudio/{id}` | Soft-delete + cascade a materias hijas (204) |
+| POST | `/planes-estudio/{id}/restore` | Reactivar plan + cascade a materias hijas (200) |
 
 ### Materias (`/materias`)
 
@@ -196,6 +198,7 @@ public class EntidadJdbcRepository {
 | POST | `/materias` | Crear (201) |
 | PUT | `/materias/{id}` | Actualizar |
 | DELETE | `/materias/{id}` | Soft-delete (204) |
+| POST | `/materias/{id}/restore` | Reactivar materia archivada (200) |
 
 ### Usuarios (`/usuarios`)
 
@@ -206,6 +209,7 @@ public class EntidadJdbcRepository {
 | POST | `/usuarios` | Crear (201) |
 | PUT | `/usuarios/{id}` | Actualizar |
 | DELETE | `/usuarios/{id}?deactivate=true|false` | Soft-delete (true) o hard-delete (false) |
+| POST | `/usuarios/{id}/restore` | Reactivar usuario archivado (200) |
 
 ### Planteles (`/planteles`)
 
@@ -216,6 +220,7 @@ public class EntidadJdbcRepository {
 | POST | `/planteles` | Crear (201) |
 | PUT | `/planteles/{id}` | Actualizar |
 | DELETE | `/planteles/{id}` | Soft-delete (204) |
+| POST | `/planteles/{id}/restore` | Reactivar plantel archivado (200) |
 
 ### Alumnos (`/alumnos`)
 
@@ -241,6 +246,7 @@ public class EntidadJdbcRepository {
 | POST | `/grupos` | Crear (201). Clave auto-generada si no se provee. |
 | PUT | `/grupos/{id}` | Actualizar |
 | DELETE | `/grupos/{id}` | Soft-delete (204) |
+| POST | `/grupos/{id}/restore` | Reactivar grupo archivado (200) |
 
 ### Alumnos-Grupos (`/alumnos-grupos`)
 
@@ -248,7 +254,7 @@ public class EntidadJdbcRepository {
 |--------|------|--------|
 | GET | `/alumnos-grupos` | Listar asignaciones (paginado) |
 | GET | `/alumnos-grupos/{id}` | Obtener por ID |
-| POST | `/alumnos-grupos` | Asignar alumno a grupo (201). Unique: alumno+grupo. |
+| POST | `/alumnos-grupos` | Asignar alumno a grupo (201). Unique: alumno+grupo; si existe archivada, la reactiva. |
 | PUT | `/alumnos-grupos/{id}` | Actualizar |
 | DELETE | `/alumnos-grupos/{id}` | Soft-delete (204). Sin updated_at. |
 
@@ -258,7 +264,7 @@ public class EntidadJdbcRepository {
 |--------|------|--------|
 | GET | `/profesores-grupos` | Listar asignaciones con nombres (profesor/grupo/materia) — paginado, `?search=` (ILIKE sobre profesor, grupo y materia) |
 | GET | `/profesores-grupos/{id}` | Obtener por ID |
-| POST | `/profesores-grupos` | Asignar profesor a grupo+materia (201). Unique: profesor+grupo+materia. |
+| POST | `/profesores-grupos` | Asignar profesor a grupo+materia (201). Unique: profesor+grupo+materia; si existe archivada, la reactiva. |
 | PUT | `/profesores-grupos/{id}` | Actualizar |
 | DELETE | `/profesores-grupos/{id}` | Soft-delete (204). Sin updated_at. |
 
@@ -269,7 +275,7 @@ public class EntidadJdbcRepository {
 | GET | `/calificaciones` | Listar todas (paginado) |
 | GET | `/calificaciones?alumnoId=X` | Calificaciones de un alumno (paginado; el frontend usa `size=100`) |
 | GET | `/calificaciones/{id}` | Obtener por ID |
-| POST | `/calificaciones` | Registrar calificación (201). Rango 0-100. El alumno debe estar asignado al grupo. Unique: alumno+materia+grupo. |
+| POST | `/calificaciones` | Registrar calificación (201). Rango 0-100. El alumno debe estar asignado al grupo. Unique: alumno+materia+grupo; si existe archivada, la reactiva con el valor capturado. |
 | PUT | `/calificaciones/{id}` | Actualizar |
 | DELETE | `/calificaciones/{id}` | Soft-delete (204) |
 
@@ -460,5 +466,6 @@ Toda la migración de Spring Data JDBC → JdbcTemplate se realizó en la rama `
 |------|-------|
 | `db/estatus-alumno` | Tabla `estatus_alumnos` + columna `estatus_id` en `alumnos` (SQL) |
 | `feature/estatus-alumno-api` | `EstatusAlumno` model + `EstatusAlumnoJdbcRepository` + validación FK en `AlumnoService` |
+| `feature/hc-grade-operations` | Edición/eliminación de calificaciones en `/browse`, reactivación de asignaciones y calificaciones archivadas, estatus inicial “Cursando”, `registradoPor` seguro y `registrado_por` nullable |
 
 Convención para futuras migraciones: `jdbc-{entidad}`.

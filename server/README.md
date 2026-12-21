@@ -35,7 +35,7 @@ Backend de la plataforma de gestión académica CUCII. API REST construida con S
 | JJWT | 0.12.6 | Generación y validación de JWT (HS256) |
 
 > [!NOTE]
-> No se usa JPA, Hibernate ni Spring Data JDBC. Todo el SQL es explícito mediante `JdbcTemplate` + `RowMapper`.
+> No se usa JPA, Hibernate ni Spring Data JDBC para persistencia. Todo el SQL es explícito mediante `JdbcTemplate` + `RowMapper`. Las anotaciones `@Table`/`@Id`/`@Column` de los models se conservan solo como documentación y `PlatformApplication` excluye `DataJdbcRepositoriesAutoConfiguration`.
 
 ---
 
@@ -100,7 +100,7 @@ curl -X POST http://localhost:8080/auth/login \
 
 Al crear el volumen por primera vez, PostgreSQL ejecuta `../database/db_structure.sql`
 (esquema + catálogos) y `../database/init/02_bootstrap.sh` (plantel base, admin y
-docente). Los datos demo opcionales están en `../database/demo/demo_data.sql`.
+docente). Los datos demo opcionales están en `../database/demo/demo_data.sql` y son alternativos al bootstrap (requieren una base solo con `db_structure.sql`).
 
 > En producción las credenciales y el bootstrap se controlan con `DB_*`,
 > `ADMIN_*` y `TEACHER_*` desde `.env.prod`. Ver `../docs/DEPLOY.md`.
@@ -153,10 +153,10 @@ Authorization: Bearer <token>
 
 ### Relaciones
 
-| Recurso | Endpoint | POST | PUT | DELETE |
-|---------|----------|------|-----|--------|
-| Alumno ↔ Grupo | `/alumnos-grupos` | Asignar | Actualizar | Soft-delete |
-| Profesor ↔ Grupo ↔ Materia | `/profesores-grupos` | Asignar | Actualizar | Soft-delete |
+| Recurso | Endpoint | GET | POST | PUT | DELETE |
+|---------|----------|-----|------|-----|--------|
+| Alumno ↔ Grupo | `/alumnos-grupos` | ✅ | Asignar (reactiva si estaba archivada) | Actualizar | Soft-delete |
+| Profesor ↔ Grupo ↔ Materia | `/profesores-grupos` | ✅ | Asignar (reactiva si estaba archivada) | Actualizar | Soft-delete |
 
 > `GET /profesores-grupos` devuelve las asignaciones con los nombres de profesor, grupo y materia, y acepta `?search=` sobre esos campos.
 
@@ -164,22 +164,30 @@ Authorization: Bearer <token>
 
 | Método | Ruta | Descripción |
 |--------|------|-------------|
-| GET | `/calificaciones` | Listar todas |
+| GET | `/calificaciones` | Listar todas (paginado; filtros `alumnoId`, `grupoId`, `materiaId`, etc.) |
 | GET | `/calificaciones/{id}` | Obtener por ID |
-| POST | `/calificaciones` | Registrar (rango 0-100) |
+| POST | `/calificaciones` | Registrar (rango 0-100); reactiva si existía archivada para alumno+materia+grupo |
 | PUT | `/calificaciones/{id}` | Actualizar |
-| DELETE | `/calificaciones/{id}` | Soft-delete |
+| DELETE | `/calificaciones/{id}` | Soft-delete (solo ADMIN) |
 
 ### Endpoints adicionales
 
 ```http
-GET  /planes-estudio/{id}/con-materias           # Plan + materias activas (LEFT JOIN)
-GET  /planes-estudio/{id}/con-materias-sql       # Alias
-GET  /grupos/{id}/alumnos                        # Alumnos asignados (paginado, ?search=)
-GET  /grupos/{id}/alumnos-disponibles            # Alumnos no asignados (paginado, ?search=)
-POST /alumnos/{id}/restore                       # Reactivar alumno archivado
-DEL  /usuarios/{id}?deactivate=true              # Soft-delete
-DEL  /usuarios/{id}?deactivate=false             # Hard-delete
+GET  /planes-estudio/con-materias-count            # Planes con cantidad de materias (paginado)
+GET  /planes-estudio/{id}/con-materias             # Plan + materias activas (LEFT JOIN)
+GET  /planes-estudio/{id}/con-materias-count       # Plan con cantidad de materias
+GET  /grupos/{id}/cuatrimestres                    # Cantidad de cuatrimestres del plan
+GET  /grupos/{id}/cuatrimestres/{n}/materias       # Materias del plan para el cuatrimestre n
+GET  /grupos/{id}/alumnos                          # Alumnos asignados (paginado, ?search=)
+GET  /grupos/{id}/alumnos-disponibles              # Alumnos no asignados (paginado, ?search=)
+POST /planes-estudio/{id}/restore                  # Reactivar carrera (cascada a materias)
+POST /materias/{id}/restore                        # Reactivar materia
+POST /planteles/{id}/restore                       # Reactivar plantel
+POST /grupos/{id}/restore                          # Reactivar grupo
+POST /alumnos/{id}/restore                         # Reactivar alumno
+POST /usuarios/{id}/restore                        # Reactivar usuario
+DEL  /usuarios/{id}?deactivate=true                # Soft-delete
+DEL  /usuarios/{id}?deactivate=false               # Hard-delete
 ```
 
 ---

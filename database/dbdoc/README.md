@@ -1,8 +1,9 @@
 # ss-platform
 
 > Documentación visual generada con [tbls](https://github.com/k1LoW/tbls) desde
-> la base de datos de desarrollo. Regenerar con `tbls doc` cuando cambie el
-> esquema. No contiene datos de la aplicación.
+> la base de datos de desarrollo. Regenerar desde `database/` cuando cambie el
+> esquema: `tbls doc "postgres://ssant0:2004@localhost:5432/ss-platform?sslmode=disable" dbdoc --force`.
+> No contiene datos de la aplicación.
 
 ## Tables
 
