@@ -77,11 +77,11 @@ Código en inglés, texto al usuario en español.
 - [x] Dockerfile del API, compose de producción, Caddy Docker, backups y guía de despliegue.
 - [x] Base limpia + bootstrap de admin/docente; datos demo separados.
 - [x] README y AGENTS alineados con Angular 21.2 y el estado actual.
+- [x] **HC** Operación segura de calificaciones: editar/eliminar desde `/browse`, reactivación de asignaciones y calificaciones archivadas, estatus inicial “Cursando”, `registradoPor` seguro y `registrado_por` nullable.
 
 ### Pendiente
 - [ ] **HB** Despliegue real en VPS + Cloudflare Pages + smoke test.
 - [ ] **HE** Migraciones versionadas, backup externo y restore probado.
-- [ ] **HC** Editar/eliminar calificaciones desde UI y reactivar asignaciones/calificaciones archivadas.
 - [ ] **HD** CSV masivo de alumnos y calificaciones (ambos requeridos).
 - [ ] **HF** Endurecimiento, observabilidad y CI/CD.
 - [ ] **HG** Matriz de roles y alcance por docente/grupo/materia.
@@ -149,7 +149,7 @@ Código en inglés, texto al usuario en español.
 ## 5. Riesgos y notas
 
 - **Unique `alumno+materia+grupo`**: suficiente para beta con un solo periodo; el historial por periodo requerirá migrar el esquema (hito HH).
-- **Soft-delete + UNIQUE**: quitar y volver a agregar alumnos/calificaciones puede bloquearse porque la fila inactiva conserva el `UNIQUE`. Se corrige en HC.
+- **Soft-delete + UNIQUE**: quitar y volver a agregar alumnos/calificaciones podía bloquearse porque la fila inactiva conserva el `UNIQUE`. Corregido en HC (reactivación de filas inactivas).
 - **Sin `POST /auth/logout`** (logout client-side borrando cookies): aceptable con JWT stateless de 24h.
 - **Datos desde cero**: definir primero los catálogos reales (planes y materias por cuatrimestre), ya que grupos y calificaciones dependen de ellos.
 - **Beta admin + docente**: el docente no está restringido a sus grupos/materias; la matriz fina es HG.

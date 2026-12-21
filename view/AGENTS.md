@@ -139,19 +139,19 @@ Los métodos retornan `Observable<T>` con HTTP real, no `of()` mock.
 3. Seleccionar grupo → `groupsService.getCuatrimestresCount(groupId)` → llena select de cuatrimestres
 4. Seleccionar cuatrimestre → `groupsService.getSubjectsByGroupAndTerm(groupId, term)` → llena materias
 5. Ingresar calificación → `gradesService.addGrade({ alumnoId, grupoId, materiaId, calificacion, registradoPor })`
-6. `registradoPor` = `auth.currentUser()?.id`
+6. `registradoPor` = `auth.currentUser()?.id`; el submit se deshabilita hasta que la sesión hidrata (`sessionReady`)
 
 ## Flujo Browse
 
 - Lista: `studentsService.loadPage(0, size, { curp, search, isActive })` — filtrado y paginado server-side
 - Detalle: al seleccionar alumno, `groupStudentsService.getByStudent()` → `groupsService.getByIds()` → `planEstudioId` → `programsService.getSubjectsByProgram()`; se cruza con `gradesService.getByStudent(alumnoId)` (respuesta paginada)
 - Agrupado por `cuatrimestre` de cada `Subject`. Sin `cuatrimestre` en `Grade` — se deriva de la materia.
+- El detalle permite editar la calificación inline (admin y docente) y eliminarla con confirmación (solo admin); tras guardar/eliminar se recargan las calificaciones del alumno.
 
 ## Pendientes conocidos (frontend)
 
 - Los servicios son singletons: aplicar filtros en una pantalla deja el signal filtrado hasta que otra pantalla lo recargue.
 - Catálogos en selects (planes, planteles, grupos, docentes) se cargan completos con `size=100` (`getCatalog()` / `getAll()` / `getTeachers()`). Si un catálogo supera 100 registros habrá que migrarlo a typeahead server-side.
-- **HC:** no hay UI para editar/eliminar calificaciones (`GradesService.update/delete` existen sin uso).
 - **HD:** `/upload` solo permite captura manual; falta importación CSV de alumnos y calificaciones.
 - **HG:** la UI del docente aún no se limita a sus grupos/materias.
 - Ver `../docs/HITOS_PENDIENTES.md` para el detalle y orden.

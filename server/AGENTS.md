@@ -433,9 +433,8 @@ security.jwt.expiration=${JWT_EXPIRATION:86400000}   # 24 h
 > Beta: no hay restricción por grupo/materia para el docente. La matriz fina de
 > roles corresponde al hito **HG** de `../docs/HITOS_PENDIENTES.md`.
 >
-> Pendientes de backend: edición/eliminación de calificaciones desde UI,
-> reactivación de asignaciones/calificaciones archivadas, CSV masivo y
-> migraciones versionadas. Ver `../docs/HITOS_PENDIENTES.md`.
+> Pendientes de backend: CSV masivo y migraciones versionadas.
+> Ver `../docs/HITOS_PENDIENTES.md`.
 
 ## Rama de migración JdbcTemplate
 

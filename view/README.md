@@ -78,7 +78,6 @@ El build de producción reemplaza `environment.ts` por `environment.prod.ts`
 ## Pendientes de frontend
 
 - Importación CSV de alumnos y calificaciones (hito HD).
-- Editar/eliminar calificaciones desde la UI (hito HC).
 - Catálogos de selects limitados a 100 registros; migrar a typeahead cuando
   crezcan.
 
