@@ -5,11 +5,11 @@
 | Name | Type | Default | Nullable | Children | Parents | Comment |
 | ---- | ---- | ------- | -------- | -------- | ------- | ------- |
 | id | integer |  | false |  |  |  |
-| alumno_id | integer |  | false |  | [public.alumnos](public.alumnos.md) |  |
-| grupo_id | integer |  | false |  | [public.grupos](public.grupos.md) |  |
+| alumno_id | integer |  | false |  | [public.alumnos](public.alumnos.md) [public.alumnos_grupos](public.alumnos_grupos.md) |  |
+| grupo_id | integer |  | false |  | [public.grupos](public.grupos.md) [public.alumnos_grupos](public.alumnos_grupos.md) |  |
 | materia_id | integer |  | false |  | [public.materias](public.materias.md) |  |
 | calificacion | numeric(5,2) |  | false |  |  |  |
-| registrado_por | integer |  | false |  | [public.usuarios](public.usuarios.md) |  |
+| registrado_por | integer |  | true |  | [public.usuarios](public.usuarios.md) |  |
 | is_active | boolean | true | false |  |  |  |
 | created_at | timestamp with time zone | CURRENT_TIMESTAMP | false |  |  |  |
 | updated_at | timestamp with time zone | CURRENT_TIMESTAMP | false |  |  |  |
@@ -25,13 +25,13 @@
 | calificaciones_id_not_null | n | NOT NULL id |
 | calificaciones_is_active_not_null | n | NOT NULL is_active |
 | calificaciones_materia_id_not_null | n | NOT NULL materia_id |
-| calificaciones_registrado_por_not_null | n | NOT NULL registrado_por |
 | calificaciones_updated_at_not_null | n | NOT NULL updated_at |
 | chk_calificacion | CHECK | CHECK (((calificacion >= (0)::numeric) AND (calificacion <= (100)::numeric))) |
 | fk_calificaciones_materia | FOREIGN KEY | FOREIGN KEY (materia_id) REFERENCES materias(id) ON UPDATE CASCADE ON DELETE RESTRICT |
 | fk_calificaciones_alumno | FOREIGN KEY | FOREIGN KEY (alumno_id) REFERENCES alumnos(id) ON UPDATE CASCADE ON DELETE CASCADE |
 | fk_calificaciones_registrado_por | FOREIGN KEY | FOREIGN KEY (registrado_por) REFERENCES usuarios(id) ON UPDATE CASCADE ON DELETE SET NULL |
 | fk_calificaciones_grupo | FOREIGN KEY | FOREIGN KEY (grupo_id) REFERENCES grupos(id) ON UPDATE CASCADE ON DELETE RESTRICT |
+| fk_calificaciones_alumno_grupo | FOREIGN KEY | FOREIGN KEY (alumno_id, grupo_id) REFERENCES alumnos_grupos(alumno_id, grupo_id) ON UPDATE CASCADE ON DELETE CASCADE |
 | calificaciones_pkey | PRIMARY KEY | PRIMARY KEY (id) |
 | uq_alumno_materia_grupo | UNIQUE | UNIQUE (alumno_id, materia_id, grupo_id) |
 

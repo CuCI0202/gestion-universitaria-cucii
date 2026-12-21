@@ -2030,7 +2030,7 @@
         {
           "name": "registrado_por",
           "type": "integer",
-          "nullable": false
+          "nullable": true
         },
         {
           "name": "is_active",
@@ -2167,16 +2167,6 @@
           ]
         },
         {
-          "name": "calificaciones_registrado_por_not_null",
-          "type": "n",
-          "def": "NOT NULL registrado_por",
-          "table": "public.calificaciones",
-          "referenced_table": "",
-          "columns": [
-            "registrado_por"
-          ]
-        },
-        {
           "name": "calificaciones_updated_at_not_null",
           "type": "n",
           "def": "NOT NULL updated_at",
@@ -2246,6 +2236,21 @@
           ],
           "referenced_columns": [
             "id"
+          ]
+        },
+        {
+          "name": "fk_calificaciones_alumno_grupo",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (alumno_id, grupo_id) REFERENCES alumnos_grupos(alumno_id, grupo_id) ON UPDATE CASCADE ON DELETE CASCADE",
+          "table": "public.calificaciones",
+          "referenced_table": "public.alumnos_grupos",
+          "columns": [
+            "alumno_id",
+            "grupo_id"
+          ],
+          "referenced_columns": [
+            "alumno_id",
+            "grupo_id"
           ]
         },
         {
@@ -2453,7 +2458,7 @@
       "parent_columns": [
         "id"
       ],
-      "parent_cardinality": "exactly_one",
+      "parent_cardinality": "zero_or_one",
       "def": "FOREIGN KEY (registrado_por) REFERENCES usuarios(id) ON UPDATE CASCADE ON DELETE SET NULL"
     },
     {
@@ -2468,11 +2473,26 @@
       ],
       "parent_cardinality": "exactly_one",
       "def": "FOREIGN KEY (grupo_id) REFERENCES grupos(id) ON UPDATE CASCADE ON DELETE RESTRICT"
+    },
+    {
+      "table": "public.calificaciones",
+      "columns": [
+        "alumno_id",
+        "grupo_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.alumnos_grupos",
+      "parent_columns": [
+        "alumno_id",
+        "grupo_id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (alumno_id, grupo_id) REFERENCES alumnos_grupos(alumno_id, grupo_id) ON UPDATE CASCADE ON DELETE CASCADE"
     }
   ],
   "driver": {
     "name": "postgres",
-    "database_version": "PostgreSQL 18.4 (Debian 18.4-1.pgdg13+1) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+    "database_version": "PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
     "meta": {
       "current_schema": "public",
       "search_paths": [
