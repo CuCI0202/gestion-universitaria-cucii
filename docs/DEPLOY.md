@@ -53,7 +53,7 @@ git push origin main
 ```
 
 > `main` está detrás de `develop`. Si no haces este merge, el VPS desplegará una
-> versión sin el kit de despliegue.
+> versión antigua (sin el kit de despliegue ni el hito HC).
 
 Clona el repositorio en el VPS:
 
@@ -186,7 +186,7 @@ Restaurar un respaldo:
 
 ```bash
 docker compose --env-file .env.prod -f docker-compose.prod.yaml exec -T db \
-  pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists \
+  sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' \
   < backups/gestion-AAAAMMDD-HHMMSS.dump
 ```
 
