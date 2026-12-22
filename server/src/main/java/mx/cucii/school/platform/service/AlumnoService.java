@@ -23,6 +23,8 @@ public class AlumnoService {
 
     private static final String CURP_REGEX = "^[A-Z][AEIOUX][A-Z]{2}[0-9]{2}(0[1-9]|1[0-2])(0[1-9]|1[0-9]|2[0-9]|3[0-1])[HMX][A-Z]{2}[B-DF-HJ-NP-TV-Z]{3}[0-9A-Z][0-9]$";
 
+    private static final String EMAIL_REGEX = "^[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,}$";
+
     private final AlumnoJdbcRepository repository;
     private final EstatusAlumnoJdbcRepository estatusAlumnoRepository;
     private final AlumnoGrupoJdbcRepository alumnoGrupoRepository;
@@ -86,6 +88,7 @@ public class AlumnoService {
 
     @Transactional
     public AlumnoResponse create(AlumnoRequest request) {
+        request = normalize(request);
         validateRequest(request);
 
         repository.findByCurp(request.curp()).ifPresent(a -> {
@@ -121,6 +124,7 @@ public class AlumnoService {
     public AlumnoResponse update(Integer id, AlumnoRequest request) {
         Alumno existing = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Alumno no encontrado: " + id));
+        request = normalize(request);
         validateRequest(request);
 
         if (!existing.curp().equals(request.curp())) {
@@ -183,6 +187,29 @@ public class AlumnoService {
                 .orElseThrow(() -> new ResourceNotFoundException("Alumno no encontrado: " + id)));
     }
 
+    /**
+     * SEG-4: normaliza la entrada (CURP a mayúsculas, sin espacios) antes de
+     * validar y persistir; el frontend envía minúsculas a veces.
+     */
+    private AlumnoRequest normalize(AlumnoRequest request) {
+        String curp = request.curp() == null ? null : request.curp().trim().toUpperCase();
+        String correo = request.correoInstitucional() == null || request.correoInstitucional().isBlank()
+                ? null
+                : request.correoInstitucional().trim().toLowerCase();
+        return new AlumnoRequest(
+                trimOrNull(request.nombres()),
+                trimOrNull(request.primerApellido()),
+                trimOrNull(request.segundoApellido()),
+                curp,
+                correo,
+                request.estatusId()
+        );
+    }
+
+    private String trimOrNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
     private void validateRequest(AlumnoRequest request) {
         if (request.nombres() == null || request.nombres().isBlank()) {
             throw new IllegalArgumentException("El nombre es obligatorio");
@@ -195,6 +222,14 @@ public class AlumnoService {
         }
         if (!request.curp().matches(CURP_REGEX)) {
             throw new IllegalArgumentException("El formato del CURP es inválido");
+        }
+        // SEG-4: el correo institucional es obligatorio y con formato válido,
+        // en paridad con la validación del frontend.
+        if (request.correoInstitucional() == null || request.correoInstitucional().isBlank()) {
+            throw new IllegalArgumentException("El correo institucional es obligatorio");
+        }
+        if (!request.correoInstitucional().matches(EMAIL_REGEX)) {
+            throw new IllegalArgumentException("El formato del correo institucional es inválido");
         }
         if (request.estatusId() == null) {
             throw new IllegalArgumentException("El estatus del alumno es obligatorio");

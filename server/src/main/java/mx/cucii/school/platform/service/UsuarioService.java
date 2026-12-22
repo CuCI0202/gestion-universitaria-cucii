@@ -7,6 +7,7 @@ import mx.cucii.school.platform.dto.PageResponse;
 import mx.cucii.school.platform.exception.ResourceNotFoundException;
 import mx.cucii.school.platform.model.Rol;
 import mx.cucii.school.platform.model.Usuario;
+import mx.cucii.school.platform.repository.PlantelJdbcRepository;
 import mx.cucii.school.platform.repository.ProfesorGrupoJdbcRepository;
 import mx.cucii.school.platform.repository.RolJdbcRepository;
 import mx.cucii.school.platform.repository.UsuarioJdbcRepository;
@@ -24,7 +25,10 @@ public class UsuarioService {
     private final UsuarioJdbcRepository usuarioRepository;
     private final RolJdbcRepository rolRepository;
     private final ProfesorGrupoJdbcRepository profesorGrupoRepository;
+    private final PlantelJdbcRepository plantelRepository;
     private final PasswordEncoder passwordEncoder;
+
+    private static final String EMAIL_REGEX = "^[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,}$";
 
     public PageResponse<UsuarioResponse> findAll(int page, int size, String search,
                                                  Integer rolId, Integer plantelId,
@@ -52,9 +56,15 @@ public class UsuarioService {
 
     @Transactional
     public UsuarioResponse create(UsuarioRequest request) {
+        request = normalizeEmail(request);
+        validateRequest(request, true);
+
         usuarioRepository.findByEmail(request.email()).ifPresent(u -> {
             throw new IllegalArgumentException("El email ya está registrado");
         });
+        requireRolExists(request.rolId());
+        requirePlantelExists(request.plantelId());
+
         OffsetDateTime now = OffsetDateTime.now();
         Usuario nuevo = new Usuario(
                 null,
@@ -75,11 +85,15 @@ public class UsuarioService {
     public UsuarioResponse update(Integer id, UsuarioRequest request) {
         Usuario existing = usuarioRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado: " + id));
+        request = normalizeEmail(request);
+        validateRequest(request, false);
         if (!existing.email().equals(request.email())) {
             usuarioRepository.findByEmail(request.email()).ifPresent(u -> {
                 throw new IllegalArgumentException("El email ya está registrado");
             });
         }
+        requireRolExists(request.rolId());
+        requirePlantelExists(request.plantelId());
         String passwordHash = (request.password() != null && !request.password().isBlank())
                 ? passwordEncoder.encode(request.password())
                 : existing.passwordHash();
@@ -125,6 +139,57 @@ public class UsuarioService {
         }
         return toResponse(usuarioRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado: " + id)));
+    }
+
+    /** SEG-4: el email se guarda normalizado (trim + minúsculas). */
+    private UsuarioRequest normalizeEmail(UsuarioRequest request) {
+        if (request.email() == null) {
+            return request;
+        }
+        return new UsuarioRequest(request.nombre(), request.apellido(),
+                request.email().trim().toLowerCase(), request.password(),
+                request.rolId(), request.plantelId());
+    }
+
+    /**
+     * Validaciones de SEG-4: campos obligatorios, formato de email y
+     * normalización (trim + minúsculas) antes de llegar a la BD.
+     *
+     * @param requirePassword la contraseña es obligatoria solo al crear; en
+     *                        update, si no se envía se conserva la actual.
+     */
+    private void validateRequest(UsuarioRequest request, boolean requirePassword) {
+        if (request.nombre() == null || request.nombre().isBlank()) {
+            throw new IllegalArgumentException("El nombre es obligatorio");
+        }
+        if (request.apellido() == null || request.apellido().isBlank()) {
+            throw new IllegalArgumentException("El apellido es obligatorio");
+        }
+        if (request.email() == null || request.email().isBlank()) {
+            throw new IllegalArgumentException("El email es obligatorio");
+        }
+        if (!request.email().matches(EMAIL_REGEX)) {
+            throw new IllegalArgumentException("El formato del email es inválido");
+        }
+        if (requirePassword && (request.password() == null || request.password().isBlank())) {
+            throw new IllegalArgumentException("La contraseña es obligatoria");
+        }
+        if (request.rolId() == null) {
+            throw new IllegalArgumentException("El rol es obligatorio");
+        }
+    }
+
+    private void requireRolExists(Integer rolId) {
+        rolRepository.findById(rolId)
+                .orElseThrow(() -> new IllegalArgumentException("El rol indicado no existe"));
+    }
+
+    private void requirePlantelExists(Integer plantelId) {
+        if (plantelId == null) {
+            return;
+        }
+        plantelRepository.findById(plantelId)
+                .orElseThrow(() -> new IllegalArgumentException("El plantel indicado no existe"));
     }
 
     private UsuarioResponse toResponse(Usuario u) {

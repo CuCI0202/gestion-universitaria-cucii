@@ -7,6 +7,8 @@ import mx.cucii.school.platform.dto.PageResponse;
 import mx.cucii.school.platform.exception.ResourceNotFoundException;
 import mx.cucii.school.platform.model.AlumnoGrupo;
 import mx.cucii.school.platform.model.Calificacion;
+import mx.cucii.school.platform.model.Grupo;
+import mx.cucii.school.platform.model.Materia;
 import mx.cucii.school.platform.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -59,10 +61,13 @@ public class CalificacionService {
 
         alumnoRepository.findById(request.alumnoId())
                 .orElseThrow(() -> new ResourceNotFoundException("Alumno no encontrado: " + request.alumnoId()));
-        grupoRepository.findById(request.grupoId())
+        Grupo grupo = grupoRepository.findById(request.grupoId())
                 .orElseThrow(() -> new ResourceNotFoundException("Grupo no encontrado: " + request.grupoId()));
-        materiaRepository.findById(request.materiaId())
+        Materia materia = materiaRepository.findById(request.materiaId())
                 .orElseThrow(() -> new ResourceNotFoundException("Materia no encontrada: " + request.materiaId()));
+
+        // SEG-4: la materia debe pertenecer al plan de estudios del grupo.
+        requireMateriaInGrupoPlan(materia, grupo);
 
         // SEG-2: el actor se toma del usuario autenticado, nunca del body.
         Integer registradoPor = authenticatedUserService.getCurrentUsuario().id();
@@ -115,12 +120,26 @@ public class CalificacionService {
 
         alumnoRepository.findById(request.alumnoId())
                 .orElseThrow(() -> new ResourceNotFoundException("Alumno no encontrado: " + request.alumnoId()));
-        grupoRepository.findById(request.grupoId())
+        Grupo grupo = grupoRepository.findById(request.grupoId())
                 .orElseThrow(() -> new ResourceNotFoundException("Grupo no encontrado: " + request.grupoId()));
-        materiaRepository.findById(request.materiaId())
+        Materia materia = materiaRepository.findById(request.materiaId())
                 .orElseThrow(() -> new ResourceNotFoundException("Materia no encontrada: " + request.materiaId()));
 
+        // SEG-4: la materia debe pertenecer al plan de estudios del grupo.
+        requireMateriaInGrupoPlan(materia, grupo);
+
         validateEnrollment(request.alumnoId(), request.grupoId());
+
+        // SEG-4: si el PUT mueve la calificación a una combinación
+        // alumno/grupo/materia que ya existe, se rechaza con 400 en lugar de
+        // dejar que el UNIQUE de la BD termine en 500.
+        repository.findByAlumnoIdAndGrupoIdAndMateriaId(
+                        request.alumnoId(), request.grupoId(), request.materiaId())
+                .filter(other -> !other.id().equals(existing.id()))
+                .ifPresent(other -> {
+                    throw new IllegalArgumentException(
+                            "El alumno ya tiene una calificación en esta materia y grupo");
+                });
 
         // SEG-2: se conserva el registrador original ("registrado por" es quién
         // capturó la calificación, no quién la editó). AUD-1 añadirá el
@@ -171,6 +190,14 @@ public class CalificacionService {
                 .filter(AlumnoGrupo::isActive)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "El alumno no está asignado a este grupo"));
+    }
+
+    /** SEG-4: la materia debe ser del mismo plan de estudios que el grupo. */
+    private void requireMateriaInGrupoPlan(Materia materia, Grupo grupo) {
+        if (materia.planEstudioId() == null || !materia.planEstudioId().equals(grupo.planEstudioId())) {
+            throw new IllegalArgumentException(
+                    "La materia no pertenece al plan de estudios del grupo");
+        }
     }
 
     private CalificacionResponse toResponse(Calificacion c) {

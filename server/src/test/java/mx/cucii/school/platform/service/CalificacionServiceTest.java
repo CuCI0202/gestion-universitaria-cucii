@@ -24,6 +24,7 @@ import java.time.OffsetDateTime;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -63,10 +64,14 @@ class CalificacionServiceTest {
                 materiaRepository, alumnoGrupoRepository, authenticatedUserService);
     }
 
+    private static final int PLAN_ID = 500;
+
     private void stubReferences() {
         when(alumnoRepository.findById(10)).thenReturn(Optional.of(mock(Alumno.class)));
-        when(grupoRepository.findById(20)).thenReturn(Optional.of(mock(Grupo.class)));
-        when(materiaRepository.findById(30)).thenReturn(Optional.of(mock(Materia.class)));
+        when(grupoRepository.findById(20)).thenReturn(Optional.of(new Grupo(
+                20, "CG-1", "Grupo A", PLAN_ID, 1, true, null, null)));
+        when(materiaRepository.findById(30)).thenReturn(Optional.of(new Materia(
+                30, "Matemáticas", "MAT-1", null, 1, PLAN_ID, true, null, null)));
     }
 
     private void stubActiveEnrollment() {
@@ -141,5 +146,54 @@ class CalificacionServiceTest {
         assertThat(saved.registradoPor()).isEqualTo(5);
         assertThat(saved.calificacion()).isEqualByComparingTo(new BigDecimal("85.5"));
         assertThat(saved.createdAt()).isEqualTo(createdAt);
+    }
+
+    // ── SEG-4 ────────────────────────────────────────────────────────────────
+
+    @Test
+    void createConMateriaDeOtroPlanEsRechazada() {
+        when(alumnoRepository.findById(10)).thenReturn(Optional.of(mock(Alumno.class)));
+        when(grupoRepository.findById(20)).thenReturn(Optional.of(new Grupo(
+                20, "CG-1", "Grupo A", PLAN_ID, 1, true, null, null)));
+        when(materiaRepository.findById(30)).thenReturn(Optional.of(new Materia(
+                30, "Otra materia", "OTRA", null, 1, 999, true, null, null)));
+
+        assertThatThrownBy(() -> service.create(request()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("plan de estudios");
+    }
+
+    @Test
+    void updateACombinacionDuplicadaEsRechazadaSinLlegarA500() {
+        stubReferences();
+        stubActiveEnrollment();
+        Calificacion existing = new Calificacion(99, 10, 20, 30, new BigDecimal("60"),
+                5, true, null, null);
+        when(repository.findById(99)).thenReturn(Optional.of(existing));
+        // Otra calificación distinta ya ocupa la combinación destino (p. ej. si
+        // el PUT cambia el grupo a uno donde ya hay registro).
+        when(repository.findByAlumnoIdAndGrupoIdAndMateriaId(10, 20, 30))
+                .thenReturn(Optional.of(new Calificacion(77, 10, 20, 30,
+                        new BigDecimal("70"), 5, true, null, null)));
+
+        assertThatThrownBy(() -> service.update(99, request()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("ya tiene una calificación");
+    }
+
+    @Test
+    void updateConservaSuPropiaCombinacionSinRechazar() {
+        stubReferences();
+        stubActiveEnrollment();
+        Calificacion existing = new Calificacion(99, 10, 20, 30, new BigDecimal("60"),
+                5, true, null, null);
+        when(repository.findById(99)).thenReturn(Optional.of(existing));
+        when(repository.findByAlumnoIdAndGrupoIdAndMateriaId(10, 20, 30))
+                .thenReturn(Optional.of(existing));
+        when(repository.save(any(Calificacion.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.update(99, request());
+
+        verify(repository).save(any(Calificacion.class));
     }
 }

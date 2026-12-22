@@ -7,7 +7,9 @@ import { QueryFilters } from '../../core/services/http-params';
 import { Student, fullName, STATUS_MAP } from '../../core/models/student.model';
 import { PaginationComponent } from '../../shared/components/pagination/pagination';
 
-const CURP_PATTERN = /^[A-Z]{4}\d{6}[HM][A-Z]{5}[A-Z0-9]\d$/;
+// SEG-4: misma validación que el backend (segunda letra = vocal del primer
+// apellido; sin acentos en las letras siguientes).
+const CURP_PATTERN = /^[A-Z][AEIOUX][A-Z]{2}\d{2}(0[1-9]|1[0-2])(0[1-9]|1[0-9]|2[0-9]|3[0-1])[HMX][A-Z]{2}[B-DF-HJ-NP-TV-Z]{3}[A-Z0-9]\d$/;
 
 @Component({
   selector: 'app-students',
