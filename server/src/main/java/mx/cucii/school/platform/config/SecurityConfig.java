@@ -38,6 +38,15 @@ public class SecurityConfig {
     @Value("${app.cors.allowed-origins:http://localhost:4200}")
     private String allowedOrigins;
 
+    /**
+     * SEG-3: Swagger/OpenAPI solo se expone cuando springdoc está habilitado
+     * (desarrollo). El perfil prod lo deshabilita en propiedades y, además,
+     * estas rutas quedan denegadas a nivel de seguridad aunque alguien
+     * re-habilite las propiedades por accidente.
+     */
+    @Value("${springdoc.api-docs.enabled:true}")
+    private boolean apiDocsEnabled;
+
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         return http
@@ -56,9 +65,14 @@ public class SecurityConfig {
                             response.getWriter().write("{\"error\":\"No tienes permisos para realizar esta acción\"}");
                         })
                 )
-                .authorizeHttpRequests(auth -> auth
+                .authorizeHttpRequests(auth -> {
+                    if (apiDocsEnabled) {
+                        auth.requestMatchers("/swagger-ui/**", "/v3/**").permitAll();
+                    } else {
+                        auth.requestMatchers("/swagger-ui/**", "/v3/**").denyAll();
+                    }
+                    auth
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
-                        .requestMatchers("/swagger-ui/**", "/v3/**").permitAll()
                         .requestMatchers("/auth/login").permitAll()
 
                         // Beta admin + docente: lectura compartida de catálogos,
@@ -90,8 +104,8 @@ public class SecurityConfig {
                                 "/alumnos-grupos/**",
                                 "/profesores-grupos/**").hasRole("ADMIN")
 
-                        .anyRequest().authenticated()
-                )
+                        .anyRequest().authenticated();
+                })
                 .authenticationProvider(authenticationProvider())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
