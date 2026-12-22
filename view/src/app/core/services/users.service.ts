@@ -80,6 +80,18 @@ export class UsersService {
     );
   }
 
+  /**
+   * SEG-5: eliminación definitiva (solo admin), reservada para usuarios
+   * creados por error. El backend bloquea con 409 si hay asignaciones.
+   */
+  deletePermanently(id: number): Observable<void> {
+    return this.http.delete<void>(`${environment.apiUrl}/usuarios/${id}`, {
+      params: { deactivate: false },
+    }).pipe(
+      tap(() => this.loadPage(this._currentPage())),
+    );
+  }
+
   restore(id: number): Observable<User> {
     return this.http.post<User>(`${environment.apiUrl}/usuarios/${id}/restore`, {}).pipe(
       tap(() => this.loadPage(this._currentPage())),

@@ -46,10 +46,15 @@ public class UsuarioController {
         return ResponseEntity.ok(usuarioService.update(id, request));
     }
 
+    /**
+     * SEG-5: por defecto el DELETE archiva (operación administrativa segura).
+     * La eliminación definitiva exige ser explícito con `?deactivate=false` y
+     * está reservada al rol admin por SecurityConfig.
+     */
     @DeleteMapping("/{id}")
     public ResponseEntity<Map<String, String>> delete(
             @PathVariable Integer id,
-            @RequestParam(required = false, defaultValue = "false") boolean deactivate) {
+            @RequestParam(required = false, defaultValue = "true") boolean deactivate) {
         usuarioService.delete(id, deactivate);
         String message = deactivate
                 ? "Usuario desactivado correctamente"

@@ -278,4 +278,17 @@ public class ProfesorGrupoJdbcRepository {
         );
         return count != null ? count : 0;
     }
+
+    /**
+     * SEG-5: cuenta TODAS las asignaciones del usuario (activas y archivadas).
+     * La FK profesores_grupos.usuario_id es ON DELETE RESTRICT y no distingue
+     * is_active, así que un hard-delete fallaría si existe cualquier fila.
+     */
+    public long countAllByUsuario(Integer usuarioId) {
+        Long count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM profesores_grupos WHERE usuario_id = ?",
+                Long.class, usuarioId
+        );
+        return count != null ? count : 0;
+    }
 }

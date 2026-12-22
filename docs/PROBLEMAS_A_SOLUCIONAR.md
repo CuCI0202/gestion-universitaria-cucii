@@ -60,8 +60,9 @@
   - **Dónde:** services de `usuario`, `alumno`, `calificacion`, `profesor-grupo`; `GlobalExceptionHandler.java`; DTOs de request.
   - **Resolver:** validaciones explícitas con mensajes en español y HTTP 400; mapear `DataIntegrityViolationException` a 409/400 cuando aplique; registrar la excepción real en logs antes de responder 500; agregar pruebas por caso.
 
-- [ ] **SEG-5 — Endpoint de hard-delete de usuarios riesgoso**
+- [x] **SEG-5 — Endpoint de hard-delete de usuarios riesgoso**
   - **Prioridad:** P0/P1.
+  - **Estado:** Resuelto (2026-12-22). Decisión: conservar la eliminación definitiva solo para admin y para usuarios creados por error; el soft-delete (archivar) es el caso administrativo habitual y pasa a ser el comportamiento por defecto de `DELETE /usuarios/{id}` (hard-delete exige `?deactivate=false`). El hard-delete valida dependencias con `countAllByUsuario` (activas y archivadas; FK `ON DELETE RESTRICT`) y responde **409** con mensaje claro en lugar de 500; la UI muestra "Archivar" y "Eliminar definitivamente" con confirmación. La gestión administrativa del hard-delete se realiza en persona con el solicitante (sin bitácora adicional). Pruebas: `UsuarioServiceTest`, `UsuarioHardDeleteSecurityTest` (docente 403, anónimo 401), `GlobalExceptionHandlerTest`.
   - **Problema:** `DELETE /usuarios/{id}?deactivate=false` existe aunque la UI solo archiva (`deactivate=true`). Si el usuario tiene referencias con `ON DELETE RESTRICT` (p. ej. `profesores_grupos`), la operación falla con 500; además un hard-delete pierde trazabilidad y setea `registrado_por` a null por `ON DELETE SET NULL`.
   - **Dónde:** `UsuarioController`, `UsuarioService`, `UsuarioJdbcRepository`, `SecurityConfig`.
   - **Resolver:** decidir si se elimina el endpoint o se restringe, bloquearlo con validación de dependencias y mensaje claro, o convertirlo en operación administrativa explícita con auditoría.
