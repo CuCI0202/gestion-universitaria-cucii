@@ -6,8 +6,11 @@ import mx.cucii.school.platform.dto.ProfesorGrupoDetalleResponse;
 import mx.cucii.school.platform.dto.ProfesorGrupoResponse;
 import mx.cucii.school.platform.dto.PageResponse;
 import mx.cucii.school.platform.exception.ResourceNotFoundException;
+import mx.cucii.school.platform.model.Grupo;
+import mx.cucii.school.platform.model.Materia;
 import mx.cucii.school.platform.model.ProfesorGrupo;
 import mx.cucii.school.platform.model.ProfesorGrupoDetalle;
+import mx.cucii.school.platform.model.Usuario;
 import mx.cucii.school.platform.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +26,7 @@ public class ProfesorGrupoService {
     private final UsuarioJdbcRepository usuarioRepository;
     private final GrupoJdbcRepository grupoRepository;
     private final MateriaJdbcRepository materiaRepository;
+    private final RolJdbcRepository rolRepository;
 
     public PageResponse<ProfesorGrupoDetalleResponse> findAll(int page, int size, Integer usuarioId,
                                                               Integer grupoId, Integer materiaId,
@@ -53,12 +57,14 @@ public class ProfesorGrupoService {
     public ProfesorGrupoResponse create(ProfesorGrupoRequest request) {
         validateRequest(request);
 
-        usuarioRepository.findById(request.usuarioId())
-                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado: " + request.usuarioId()));
-        grupoRepository.findById(request.grupoId())
+        requireDocente(request.usuarioId());
+        Grupo grupo = grupoRepository.findById(request.grupoId())
                 .orElseThrow(() -> new ResourceNotFoundException("Grupo no encontrado: " + request.grupoId()));
-        materiaRepository.findById(request.materiaId())
+        Materia materia = materiaRepository.findById(request.materiaId())
                 .orElseThrow(() -> new ResourceNotFoundException("Materia no encontrada: " + request.materiaId()));
+
+        // SEG-4: la materia debe pertenecer al plan de estudios del grupo.
+        requireMateriaInGrupoPlan(materia, grupo);
 
         ProfesorGrupo existing = repository.findByUsuarioIdAndGrupoIdAndMateriaId(
                 request.usuarioId(), request.grupoId(), request.materiaId()
@@ -90,12 +96,14 @@ public class ProfesorGrupoService {
                 .orElseThrow(() -> new ResourceNotFoundException("Asignación no encontrada: " + id));
         validateRequest(request);
 
-        usuarioRepository.findById(request.usuarioId())
-                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado: " + request.usuarioId()));
-        grupoRepository.findById(request.grupoId())
+        requireDocente(request.usuarioId());
+        Grupo grupo = grupoRepository.findById(request.grupoId())
                 .orElseThrow(() -> new ResourceNotFoundException("Grupo no encontrado: " + request.grupoId()));
-        materiaRepository.findById(request.materiaId())
+        Materia materia = materiaRepository.findById(request.materiaId())
                 .orElseThrow(() -> new ResourceNotFoundException("Materia no encontrada: " + request.materiaId()));
+
+        // SEG-4: la materia debe pertenecer al plan de estudios del grupo.
+        requireMateriaInGrupoPlan(materia, grupo);
 
         ProfesorGrupo updated = new ProfesorGrupo(
                 id,
@@ -125,6 +133,30 @@ public class ProfesorGrupoService {
         }
         if (request.materiaId() == null) {
             throw new IllegalArgumentException("La materia es obligatoria");
+        }
+    }
+
+    /**
+     * SEG-4: solo usuarios con rol docente pueden asignarse a grupos/materias.
+     * Los roles se guardan en minúsculas en la BD ('docente').
+     */
+    private void requireDocente(Integer usuarioId) {
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado: " + usuarioId));
+        boolean esDocente = rolRepository.findById(usuario.rolId())
+                .map(rol -> "docente".equalsIgnoreCase(rol.nombre()))
+                .orElse(false);
+        if (!esDocente) {
+            throw new IllegalArgumentException(
+                    "El usuario no tiene rol docente y no puede asignarse a grupos");
+        }
+    }
+
+    /** SEG-4: la materia debe ser del mismo plan de estudios que el grupo. */
+    private void requireMateriaInGrupoPlan(Materia materia, Grupo grupo) {
+        if (materia.planEstudioId() == null || !materia.planEstudioId().equals(grupo.planEstudioId())) {
+            throw new IllegalArgumentException(
+                    "La materia no pertenece al plan de estudios del grupo");
         }
     }
 

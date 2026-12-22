@@ -48,8 +48,9 @@
   - **Dónde:** `SecurityConfig.java`, `application-prod.properties`, `application.properties`.
   - **Resolver:** deshabilitar `springdoc` en `prod` (`springdoc.api-docs.enabled=false`, `springdoc.swagger-ui.enabled=false`) o restringirlo; verificar que en producción no sea accesible y mantenerlo disponible en desarrollo.
 
-- [ ] **SEG-4 — Validaciones de backend incompletas y errores 500 evitables**
+- [x] **SEG-4 — Validaciones de backend incompletas y errores 500 evitables**
   - **Prioridad:** P0.
+  - **Estado:** Resuelto (2026-12-22). `UsuarioService`: nombre/apellido/email/rol obligatorios, formato de email, contraseña obligatoria al crear, rol y plantel existentes, email normalizado. `AlumnoService`: correo institucional obligatorio y con formato, CURP normalizado a mayúsculas, regex alineada con el frontend (`students.ts`). `CalificacionService`: materia debe pertenecer al plan del grupo (create/update) y PUT rechaza combinación duplicada con 400. `ProfesorGrupoService`: usuario debe tener rol docente y materia del plan del grupo. `GlobalExceptionHandler`: `DataIntegrityViolationException` → 409, JSON malformado → 400, logs con la excepción real antes del 500. Pruebas: `UsuarioServiceTest`, `AlumnoServiceTest`, `ProfesorGrupoServiceTest`, `CalificacionServiceTest`, `GlobalExceptionHandlerTest` (50 tests en total).
   - **Problemas detectados:**
     - `UsuarioService`: no valida email/nombre/apellido obligatorios, formato de email, contraseña obligatoria al crear, existencia de `rolId`/`plantelId` ni campos nulos; puede terminar en error de BD/500.
     - `AlumnoService`: no valida obligatoriedad/formato de `correoInstitucional` en backend (solo el frontend); normalizar CURP a mayúsculas si se acepta en minúsculas; alinear regex frontend/backend.
