@@ -158,6 +158,19 @@ export class Users {
     });
   }
 
+  /** SEG-5: uso reservado a admin para usuarios creados por error. */
+  hardDelete(id: number): void {
+    this.confirm.confirm(
+      '¿Eliminar definitivamente este usuario? Esta acción no se puede deshacer. Úsala solo para registros erróneos y sin asignaciones.',
+    ).subscribe((ok) => {
+      if (ok) {
+        this.usersService.deletePermanently(id).subscribe({
+          next: () => this.notifications.success('Usuario eliminado definitivamente.'),
+        });
+      }
+    });
+  }
+
   restore(id: number): void {
     this.usersService.restore(id).subscribe({
       next: () => this.notifications.success('Usuario restaurado.'),

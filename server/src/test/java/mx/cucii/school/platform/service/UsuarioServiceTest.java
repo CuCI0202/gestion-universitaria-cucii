@@ -2,6 +2,8 @@ package mx.cucii.school.platform.service;
 
 import mx.cucii.school.platform.dto.UsuarioRequest;
 import mx.cucii.school.platform.dto.UsuarioResponse;
+import mx.cucii.school.platform.exception.ConflictException;
+import mx.cucii.school.platform.exception.ResourceNotFoundException;
 import mx.cucii.school.platform.model.Plantel;
 import mx.cucii.school.platform.model.Rol;
 import mx.cucii.school.platform.model.Usuario;
@@ -23,6 +25,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -157,5 +161,68 @@ class UsuarioServiceTest {
         ArgumentCaptor<Usuario> captor = ArgumentCaptor.forClass(Usuario.class);
         verify(usuarioRepository).save(captor.capture());
         assertThat(captor.getValue().passwordHash()).isEqualTo("$2a$vieja");
+    }
+
+    // ── SEG-5: soft-delete vs hard-delete ────────────────────────────────────
+
+    private Usuario usuarioExistente() {
+        return new Usuario(9, "Beto", "Pérez", "beto@cucii.mx", "$2a$hash",
+                2, 1, true, null, null);
+    }
+
+    @Test
+    void archiveUsaSoftDeleteCuandoNoHayAsignacionesActivas() {
+        when(usuarioRepository.findById(9)).thenReturn(Optional.of(usuarioExistente()));
+        when(profesorGrupoRepository.countActiveByUsuario(9)).thenReturn(0L);
+
+        service.delete(9, true);
+
+        verify(usuarioRepository).softDeleteById(eq(9), any());
+        verify(usuarioRepository, never()).deleteById(any());
+    }
+
+    @Test
+    void archiveConAsignacionesActivasEsRechazado() {
+        when(usuarioRepository.findById(9)).thenReturn(Optional.of(usuarioExistente()));
+        when(profesorGrupoRepository.countActiveByUsuario(9)).thenReturn(2L);
+
+        assertThatThrownBy(() -> service.delete(9, true))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("asignación");
+
+        verify(usuarioRepository, never()).softDeleteById(any(), any());
+    }
+
+    @Test
+    void hardDeleteEliminaCuandoNoHayAsignaciones() {
+        when(usuarioRepository.findById(9)).thenReturn(Optional.of(usuarioExistente()));
+        when(profesorGrupoRepository.countAllByUsuario(9)).thenReturn(0L);
+
+        service.delete(9, false);
+
+        verify(usuarioRepository).deleteById(9);
+        verify(usuarioRepository, never()).softDeleteById(any(), any());
+    }
+
+    @Test
+    void hardDeleteBloqueaConAsignacionesActivasOArchivadas() {
+        when(usuarioRepository.findById(9)).thenReturn(Optional.of(usuarioExistente()));
+        // countAllByUsuario incluye también las archivadas (FK ON DELETE RESTRICT)
+        when(profesorGrupoRepository.countAllByUsuario(9)).thenReturn(1L);
+
+        assertThatThrownBy(() -> service.delete(9, false))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("asignación")
+                .hasMessageContaining("archiva");
+
+        verify(usuarioRepository, never()).deleteById(any());
+    }
+
+    @Test
+    void deleteUsuarioInexistenteLanza404() {
+        when(usuarioRepository.findById(9)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.delete(9, false))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 }

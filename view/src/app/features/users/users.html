@@ -184,14 +184,26 @@
                       </button>
                       <button (click)="delete(user.id)"
                         class="text-red-500 hover:text-red-700 text-xs font-medium">
-                        Eliminar
+                        Archivar
+                      </button>
+                      <button (click)="hardDelete(user.id)"
+                        class="text-red-700 hover:text-red-900 text-xs font-semibold underline"
+                        title="Solo para registros erróneos; no se puede deshacer">
+                        Eliminar definitivamente
                       </button>
                     </div>
                   } @else {
-                    <button (click)="restore(user.id)"
-                      class="text-primary hover:text-primary-dark text-xs font-medium">
-                      Restaurar
-                    </button>
+                    <div class="flex justify-center gap-2">
+                      <button (click)="restore(user.id)"
+                        class="text-primary hover:text-primary-dark text-xs font-medium">
+                        Restaurar
+                      </button>
+                      <button (click)="hardDelete(user.id)"
+                        class="text-red-700 hover:text-red-900 text-xs font-semibold underline"
+                        title="Solo para registros erróneos; no se puede deshacer">
+                        Eliminar definitivamente
+                      </button>
+                    </div>
                   }
                 </td>
               </tr>

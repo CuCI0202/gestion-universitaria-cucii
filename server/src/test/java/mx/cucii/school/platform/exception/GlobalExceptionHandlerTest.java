@@ -55,4 +55,13 @@ class GlobalExceptionHandlerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
+
+    @Test
+    void conflictoDeDependenciasResponde409() {
+        ResponseEntity<Map<String, String>> response = handler.handleConflict(
+                new ConflictException("No se puede eliminar definitivamente el usuario"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(response.getBody().get("error")).contains("eliminar definitivamente");
+    }
 }

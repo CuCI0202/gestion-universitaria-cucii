@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import mx.cucii.school.platform.dto.UsuarioRequest;
 import mx.cucii.school.platform.dto.UsuarioResponse;
 import mx.cucii.school.platform.dto.PageResponse;
+import mx.cucii.school.platform.exception.ConflictException;
 import mx.cucii.school.platform.exception.ResourceNotFoundException;
 import mx.cucii.school.platform.model.Rol;
 import mx.cucii.school.platform.model.Usuario;
@@ -112,6 +113,13 @@ public class UsuarioService {
         return toResponse(usuarioRepository.save(updated));
     }
 
+    /**
+     * SEG-5: `deactivate=true` archiva (operación administrativa habitual);
+     * `deactivate=false` elimina definitivamente, uso reservado al admin para
+     * usuarios creados por error. El hard-delete se bloquea con un mensaje
+     * claro si el usuario aún tiene asignaciones profesor-grupo (la FK es
+     * ON DELETE RESTRICT y antes provocaba un 500).
+     */
     @Transactional
     public void delete(Integer id, boolean deactivate) {
         if (!usuarioRepository.findById(id).isPresent()) {
@@ -126,6 +134,13 @@ public class UsuarioService {
             }
             usuarioRepository.softDeleteById(id, OffsetDateTime.now());
         } else {
+            long asignaciones = profesorGrupoRepository.countAllByUsuario(id);
+            if (asignaciones > 0) {
+                throw new ConflictException(
+                        "No se puede eliminar definitivamente el usuario: tiene " + asignaciones
+                                + " asignación(es) profesor-grupo (activas o archivadas). "
+                                + "Elimínalas primero o archiva el usuario.");
+            }
             usuarioRepository.deleteById(id);
         }
     }
