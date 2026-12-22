@@ -23,8 +23,8 @@ public class CalificacionService {
     private final AlumnoJdbcRepository alumnoRepository;
     private final GrupoJdbcRepository grupoRepository;
     private final MateriaJdbcRepository materiaRepository;
-    private final UsuarioJdbcRepository usuarioRepository;
     private final AlumnoGrupoJdbcRepository alumnoGrupoRepository;
+    private final AuthenticatedUserService authenticatedUserService;
 
     public PageResponse<CalificacionResponse> findAll(int page, int size, Integer alumnoId,
                                                       Integer grupoId, Integer materiaId,
@@ -63,10 +63,9 @@ public class CalificacionService {
                 .orElseThrow(() -> new ResourceNotFoundException("Grupo no encontrado: " + request.grupoId()));
         materiaRepository.findById(request.materiaId())
                 .orElseThrow(() -> new ResourceNotFoundException("Materia no encontrada: " + request.materiaId()));
-        if (request.registradoPor() != null) {
-            usuarioRepository.findById(request.registradoPor())
-                    .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado: " + request.registradoPor()));
-        }
+
+        // SEG-2: el actor se toma del usuario autenticado, nunca del body.
+        Integer registradoPor = authenticatedUserService.getCurrentUsuario().id();
 
         validateEnrollment(request.alumnoId(), request.grupoId());
 
@@ -86,7 +85,7 @@ public class CalificacionService {
                     request.grupoId(),
                     request.materiaId(),
                     request.calificacion(),
-                    request.registradoPor(),
+                    registradoPor,
                     true,
                     existing.createdAt(),
                     now
@@ -100,7 +99,7 @@ public class CalificacionService {
                 request.grupoId(),
                 request.materiaId(),
                 request.calificacion(),
-                request.registradoPor(),
+                registradoPor,
                 true,
                 now,
                 now
@@ -120,20 +119,19 @@ public class CalificacionService {
                 .orElseThrow(() -> new ResourceNotFoundException("Grupo no encontrado: " + request.grupoId()));
         materiaRepository.findById(request.materiaId())
                 .orElseThrow(() -> new ResourceNotFoundException("Materia no encontrada: " + request.materiaId()));
-        if (request.registradoPor() != null) {
-            usuarioRepository.findById(request.registradoPor())
-                    .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado: " + request.registradoPor()));
-        }
 
         validateEnrollment(request.alumnoId(), request.grupoId());
 
+        // SEG-2: se conserva el registrador original ("registrado por" es quién
+        // capturó la calificación, no quién la editó). AUD-1 añadirá el
+        // historial de actores de cada operación.
         Calificacion updated = new Calificacion(
                 existing.id(),
                 request.alumnoId(),
                 request.grupoId(),
                 request.materiaId(),
                 request.calificacion(),
-                request.registradoPor(),
+                existing.registradoPor(),
                 existing.isActive(),
                 existing.createdAt(),
                 OffsetDateTime.now()

@@ -185,12 +185,12 @@ export class Browse {
       this.notifications.error('La calificación debe estar entre 0 y 100.');
       return;
     }
+    // SEG-2: el backend ignora registradoPor; solo se envían los datos editados.
     this.gradesService.update(grade.id, {
       alumnoId: grade.alumnoId,
       grupoId: grade.grupoId,
       materiaId: grade.materiaId,
       calificacion: score,
-      registradoPor: this.auth.currentUser()?.id ?? grade.registradoPor,
     }).subscribe({
       next: () => {
         this.notifications.success('Calificación actualizada.');
