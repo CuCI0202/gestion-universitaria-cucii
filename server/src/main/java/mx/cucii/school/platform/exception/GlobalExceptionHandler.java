@@ -3,6 +3,7 @@ package mx.cucii.school.platform.exception;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -16,6 +17,17 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleAuthErrors(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(Map.of("error", "Credenciales inválidas"));
+    }
+
+    /**
+     * Login con credenciales correctas pero cuenta archivada/inactiva, o
+     * acceso a /auth/me de una cuenta desactivada. Se responde 401 con un
+     * mensaje claro (solo aplica a quien ya demostró conocer las credenciales).
+     */
+    @ExceptionHandler(DisabledException.class)
+    public ResponseEntity<Map<String, String>> handleDisabled(DisabledException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of("error", "La cuenta está desactivada. Contacta al administrador"));
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)

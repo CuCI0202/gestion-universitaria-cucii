@@ -8,6 +8,7 @@ import mx.cucii.school.platform.model.Rol;
 import mx.cucii.school.platform.repository.RolJdbcRepository;
 import mx.cucii.school.platform.repository.UsuarioJdbcRepository;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -36,6 +37,12 @@ public class AuthService {
     public MeResponse me() {
         String email = SecurityContextHolder.getContext().getAuthentication().getName();
         var usuario = usuarioRepository.findByEmail(email).orElseThrow();
+        // Defensa en profundidad: el filtro JWT ya bloquea tokens de usuarios
+        // inactivos, pero se verifica de nuevo en caso de que el usuario se
+        // archive entre el filtro y este punto.
+        if (!usuario.isActive()) {
+            throw new DisabledException("La cuenta está desactivada");
+        }
         return new MeResponse(usuario.id(), usuario.nombre(), usuario.apellido(), usuario.email(), usuario.rolId());
     }
 }

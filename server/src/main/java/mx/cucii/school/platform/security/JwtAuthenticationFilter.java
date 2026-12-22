@@ -45,7 +45,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             String email = jwtService.extractEmail(token);
             if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                 var userDetails = usuarioDetailsService.loadUserByUsername(email);
-                if (jwtService.isTokenValid(token, email)) {
+                // Solo se autentica si el token es válido y el usuario sigue
+                // activo; un usuario archivado conserva el token pero ya no
+                // puede usar la API (Spring Security responde 401).
+                if (userDetails.isEnabled() && jwtService.isTokenValid(token, email)) {
                     var auth = new UsernamePasswordAuthenticationToken(
                             userDetails, null, userDetails.getAuthorities());
                     auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
