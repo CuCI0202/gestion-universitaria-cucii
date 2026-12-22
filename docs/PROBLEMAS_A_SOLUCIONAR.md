@@ -40,8 +40,9 @@
   - **Dónde:** `CalificacionController`, `CalificacionService`, `CalificacionRequest`, `view/src/app/core/services/grades.service.ts`, `view/src/app/features/browse/browse.ts`, `view/src/app/features/upload/upload.ts`.
   - **Resolver:** obtener el usuario autenticado desde el `SecurityContext` y asignar `registradoPor` en el backend; dejar de confiar en el valor del body (ignorarlo o eliminarlo del request); conservar la columna nullable para casos históricos/sistema. Agregar pruebas de suplantación.
 
-- [ ] **SEG-3 — Swagger/OpenAPI queda público en producción**
+- [x] **SEG-3 — Swagger/OpenAPI queda público en producción**
   - **Prioridad:** P0.
+  - **Estado:** Resuelto (2026-12-22). Doble capa: `application-prod.properties` deshabilita `springdoc.api-docs.enabled` y `springdoc.swagger-ui.enabled`; `SecurityConfig` deniega `/swagger-ui/**` y `/v3/**` (401) cuando springdoc está apagado, aunque alguien re-habilite las propiedades. Disponible solo en desarrollo. Pruebas con perfil prod real (`SwaggerOpenApiProdTest`), dev (`SwaggerOpenApiDevTest`) y capa de seguridad (`SwaggerOpenApiDisabledSecurityTest`).
   - **Problema:** `SecurityConfig` permite `/swagger-ui/**` y `/v3/**` con `permitAll()` y `springdoc` está habilitado por defecto también con perfil `prod`.
   - **Impacto:** superficie de exposición innecesaria de la API en producción.
   - **Dónde:** `SecurityConfig.java`, `application-prod.properties`, `application.properties`.
