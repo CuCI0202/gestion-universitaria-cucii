@@ -27,6 +27,11 @@ public class UsuarioDetailsService implements UserDetailsService {
                 .username(usuario.email())
                 .password(usuario.passwordHash())
                 .authorities(authority)
+                // Un usuario archivado/inactivo no puede autenticarse: el
+                // AuthenticationManager lo rechaza con DisabledException y el
+                // JwtAuthenticationFilter ignora tokens vigentes de cuentas
+                // deshabilitadas.
+                .disabled(!usuario.isActive())
                 .build();
     }
 }

@@ -24,8 +24,9 @@
 
 ## 1. Seguridad e integridad (P0/P1)
 
-- [ ] **SEG-1 — Usuarios archivados/inactivos pueden seguir autenticándose**
+- [x] **SEG-1 — Usuarios archivados/inactivos pueden seguir autenticándose**
   - **Prioridad:** P0.
+  - **Estado:** Resuelto (2026-12-22). `UsuarioDetailsService` marca `disabled(!usuario.isActive())`; `JwtAuthenticationFilter` solo autentica si `userDetails.isEnabled()`; `/auth/me` revalida `isActive` (401); `DisabledException` mapeada a 401 con mensaje claro. Pruebas: `UsuarioDetailsServiceTest`, `AuthServiceTest`, `JwtAuthenticationFilterTest`.
   - **Problema:** `UsuarioDetailsService.loadUserByUsername` construye el `UserDetails` sin marcar `disabled(!usuario.isActive())`. El `JwtAuthenticationFilter` valida firma, email y expiración del token, pero no verifica que el usuario siga activo; `/auth/me` tampoco lo comprueba.
   - **Impacto:** un usuario dado de baja/archivado puede seguir iniciando sesión y usando la API con su token vigente.
   - **Dónde:** `server/src/main/java/mx/cucii/school/platform/service/UsuarioDetailsService.java`, `.../security/JwtAuthenticationFilter.java`, `.../service/AuthService.java`.
