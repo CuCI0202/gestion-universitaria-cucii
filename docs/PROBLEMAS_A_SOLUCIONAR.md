@@ -32,8 +32,9 @@
   - **Dónde:** `server/src/main/java/mx/cucii/school/platform/service/UsuarioDetailsService.java`, `.../security/JwtAuthenticationFilter.java`, `.../service/AuthService.java`.
   - **Resolver:** marcar `disabled(!usuario.isActive())` en `UserDetails`; rechazar la autenticación y los tokens de usuarios inactivos (401); cubrir login, token existente y `/auth/me` con pruebas.
 
-- [ ] **SEG-2 — `registradoPor` se confía del cliente**
+- [x] **SEG-2 — `registradoPor` se confía del cliente**
   - **Prioridad:** P0.
+  - **Estado:** Resuelto (2026-12-22). `CalificacionRequest` ya no incluye `registradoPor`; nuevo `AuthenticatedUserService` resuelve el usuario del `SecurityContext`; `create` asigna el actor autenticado y `update` conserva al registrador original; `DisabledException`/`AuthenticationCredentialsNotFoundException` → 401. Frontend deja de enviar el campo (`grades.service.ts`, `upload.ts`, `browse.ts`). Pruebas de suplantación en `CalificacionServiceTest` y `AuthenticatedUserServiceTest`.
   - **Problema:** `POST/PUT /calificaciones` aceptan `registradoPor` en el body; el service solo verifica que el usuario exista, pero no que corresponda al usuario autenticado. La UI envía el id desde la sesión.
   - **Impacto:** un docente o admin podría suplantar a otro usuario en el campo `registrado_por`.
   - **Dónde:** `CalificacionController`, `CalificacionService`, `CalificacionRequest`, `view/src/app/core/services/grades.service.ts`, `view/src/app/features/browse/browse.ts`, `view/src/app/features/upload/upload.ts`.

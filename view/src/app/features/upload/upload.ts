@@ -123,7 +123,7 @@ export class Upload {
   readonly successMsg = signal('');
   readonly errorMsg = signal('');
 
-  /** La sesión debe estar hidratada antes de poder registrar (registradoPor seguro). */
+  /** La sesión debe estar hidratada antes de habilitar el formulario. */
   readonly sessionReady = computed(() => !!this.auth.currentUser());
 
   submitManual(): void {
@@ -133,12 +133,8 @@ export class Upload {
       return;
     }
 
-    const registradoPor = this.auth.currentUser()?.id;
-    if (!registradoPor) {
-      this.errorMsg.set('Tu sesión aún se está cargando. Espera un momento e inténtalo de nuevo.');
-      return;
-    }
-
+    // SEG-2: el backend asigna registradoPor desde la sesión autenticada;
+    // el cliente ya no envía el actor.
     const v = this.form.getRawValue();
     const student = this.foundStudent()!;
 
@@ -147,7 +143,6 @@ export class Upload {
       grupoId: +v.groupId,
       materiaId: +v.subjectId,
       calificacion: +v.score,
-      registradoPor,
     }).subscribe({
       next: () => {
         this.successMsg.set('Calificación registrada correctamente.');

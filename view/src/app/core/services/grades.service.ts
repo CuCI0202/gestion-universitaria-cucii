@@ -17,14 +17,6 @@ interface CalificacionResponse {
   registradoPor: number;
 }
 
-interface CalificacionRequest {
-  alumnoId: number;
-  grupoId: number;
-  materiaId: number;
-  calificacion: number;
-  registradoPor: number;
-}
-
 @Injectable({ providedIn: 'root' })
 export class GradesService {
   private readonly http = inject(HttpClient);
@@ -78,7 +70,8 @@ export class GradesService {
     }).pipe(map((res) => res.content.map(toGrade)));
   }
 
-  addGrade(grade: Omit<Grade, 'id'>): Observable<Grade> {
+  // SEG-2: el backend asigna registradoPor desde la sesión autenticada.
+  addGrade(grade: Omit<Grade, 'id' | 'registradoPor'>): Observable<Grade> {
     return this.http.post<CalificacionResponse>(`${environment.apiUrl}/calificaciones`, grade, {
       context: new HttpContext().set(SKIP_ERROR_NOTIFICATION, true),
     }).pipe(
